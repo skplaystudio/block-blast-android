@@ -761,7 +761,7 @@ function skRenderConfig(){
  if(skIsVisible("showShare"))addAction(info,"Share with Friends",()=>skShareWithFriends());
  skRenderSocialLinks(info);
  if(skIsVisible("showTerms"))addAction(info,"Terms of Service",()=>openLegalModal("terms"));
- if(skIsVisible("showPrivacy"))addAction(info,"Privacy Policy",()=>openLegalModal("privacy"));
+ if(skIsVisible("showPrivacy"))addAction(info,"Privacy Policy",()=>skOpenExternal("https://skplaystudio.github.io/block-blast-android/privacy.html"));
  if(skIsVisible("showAbout"))addAction(info,"About Us",()=>openLegalModal("about"));
  if(skIsVisible("showLicenses"))addAction(info,"Open Source Licenses",()=>openLegalModal("licenses"));
  skRenderVersion();

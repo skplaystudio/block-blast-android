@@ -232,6 +232,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             if (uri == null) return NavigationDecision.prevent;
             final scheme = uri.scheme.toLowerCase();
             if (scheme == 'http' || scheme == 'https') {
+              // Keep the game WebView alive: open top-level advertiser pages
+              // in the external browser instead of replacing/reloading the game.
+              if (request.isMainFrame) {
+                unawaited(_launchExternalUri(uri));
+                return NavigationDecision.prevent;
+              }
               return NavigationDecision.navigate;
             }
             // loadFlutterAsset uses this local asset URL for the game's entry page.

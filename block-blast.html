@@ -1526,23 +1526,20 @@ function initBanner(){
   if(AD_CONFIG.bannerEnabled===false)return;
   const html=(AD_CONFIG.bannerAdHtml||"").trim();if(!html)return;
   try{
-    const template=document.createElement("template");
-    template.innerHTML=html;
-    const scripts=Array.from(template.content.querySelectorAll("script"));
-    scripts.forEach(script=>script.remove());
-    bannerEl.appendChild(template.content);
-    scripts.forEach(source=>{
-      const script=document.createElement("script");
-      Array.from(source.attributes).forEach(attr=>script.setAttribute(attr.name,attr.value));
-      if(source.src){
-        script.async=source.async;
-        script.defer=source.defer;
-        script.src=source.src;
-      }else{
-        script.textContent=source.textContent||"";
-      }
-      bannerEl.appendChild(script);
-    });
+    // Adsterra's iframe-format snippet uses document.write(). Run the original
+    // snippet while an isolated iframe document is parsing, not after the
+    // game's document has already loaded (where document.write can fail).
+    const frame=document.createElement("iframe");
+    frame.title="Advertisement";
+    frame.width="320";frame.height="50";
+    frame.setAttribute("frameborder","0");
+    frame.setAttribute("scrolling","no");
+    frame.setAttribute("allow","autoplay");
+    frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation");
+    frame.style.cssText="display:block;width:320px;max-width:100%;height:50px;border:0;overflow:hidden;background:transparent";
+    const srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;width:320px;height:50px;overflow:hidden;background:transparent">'+html+'</body></html>';
+    frame.srcdoc=srcdoc;
+    bannerEl.appendChild(frame);
     bannerEl.classList.add("show");
   }catch(e){console.error("Banner ad render failed:",e);bannerEl.replaceChildren();bannerEl.classList.remove("show")}
 }

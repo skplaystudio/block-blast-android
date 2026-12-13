@@ -503,9 +503,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                           width: double.infinity,
                           child: ColoredBox(
                             color: Colors.white,
-                            child: Center(
-                              child: _unityReady
-                                  ? UnityBannerAd(
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (_unityReady)
+                                  Center(
+                                    child: UnityBannerAd(
                                       placementId: _unityBannerPlacement,
                                       onLoad: (id) {
                                         debugPrint('Unity banner loaded: $id');
@@ -515,17 +518,25 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                                         debugPrint('Unity banner failed: $id $error $message');
                                         if (mounted) setState(() => _unityBannerStatus = 'Banner failed: $error $message');
                                       },
-                                    )
-                                  : Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                                      child: Text(
-                                        _unityBannerStatus,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(color: Colors.black87, fontSize: 11),
+                                    ),
+                                  ),
+                                if (!_unityBannerStatus.contains('loaded'))
+                                  ColoredBox(
+                                    color: Colors.white,
+                                    child: Center(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                                        child: Text(
+                                          _unityBannerStatus,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(color: Colors.black87, fontSize: 11),
+                                        ),
                                       ),
                                     ),
+                                  ),
+                              ],
                             ),
                           ),
                         ),

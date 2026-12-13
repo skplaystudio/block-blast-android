@@ -49,6 +49,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   String _unityBannerPlacement = unityBannerPlacement;
   String _unityGameId = unityGameId;
   bool _unityTestMode = true;
+  String _unityBannerStatus = 'Unity banner: waiting for configuration';
   Future<void>? _unityInitFuture;
   Timer? _splashFallback;
 
@@ -132,7 +133,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           final placement = data['bannerPlacement']?.toString().trim() ?? '';
           _unityBannerPlacement = placement.isNotEmpty ? placement : unityBannerPlacement;
         });
-        if (data['provider'] == 'unity') await _ensureUnityInitialized();
+        if (data['provider'] == 'unity') {
+          if (mounted) setState(() => _unityBannerStatus = _unityBannerEnabled ? 'Unity Ads initializing...' : 'Unity banner disabled by remote config');
+          try {
+            await _ensureUnityInitialized();
+            if (mounted) setState(() => _unityBannerStatus = 'Unity initialized; requesting banner...');
+          } catch (error) {
+            if (mounted) setState(() => _unityBannerStatus = 'Unity init failed: $error');
+            rethrow;
+          }
+        }
       } else if (type == 'showRewarded' || type == 'showInterstitial') {
         final rewarded = type == 'showRewarded';
         final requestId = data['requestId']?.toString() ?? '';
@@ -155,11 +165,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         testMode: _unityTestMode,
         onComplete: () {
           debugPrint('Unity Ads initialized (testMode: $_unityTestMode)');
-          if (mounted) setState(() => _unityReady = true);
+          if (mounted) setState(() { _unityReady = true; _unityBannerStatus = 'Unity initialized; requesting banner...'; });
           if (!initialized.isCompleted) initialized.complete();
         },
         onFailed: (error, message) {
           debugPrint('Unity Ads init failed: $error $message');
+          if (mounted) setState(() { _unityReady = false; _unityBannerStatus = 'Unity init failed: $error $message'; });
           if (!initialized.isCompleted) {
             initialized.completeError(StateError('$error: $message'));
           }
@@ -486,19 +497,35 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 : Column(
                     children: [
                       Expanded(child: WebViewWidget(controller: controller)),
-                      if (_unityBannerEnabled && _unityReady)
+                      if (_unityBannerEnabled)
                         SizedBox(
                           height: 50,
                           width: double.infinity,
                           child: ColoredBox(
                             color: Colors.white,
                             child: Center(
-                              child: UnityBannerAd(
-                                placementId: _unityBannerPlacement,
-                                onLoad: (id) => debugPrint('Unity banner loaded: $id'),
-                                onFailed: (id, error, message) =>
-                                    debugPrint('Unity banner failed: $id $error $message'),
-                              ),
+                              child: _unityReady
+                                  ? UnityBannerAd(
+                                      placementId: _unityBannerPlacement,
+                                      onLoad: (id) {
+                                        debugPrint('Unity banner loaded: $id');
+                                        if (mounted) setState(() => _unityBannerStatus = 'Unity banner loaded');
+                                      },
+                                      onFailed: (id, error, message) {
+                                        debugPrint('Unity banner failed: $id $error $message');
+                                        if (mounted) setState(() => _unityBannerStatus = 'Banner failed: $error $message');
+                                      },
+                                    )
+                                  : Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      child: Text(
+                                        _unityBannerStatus,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(color: Colors.black87, fontSize: 11),
+                                      ),
+                                    ),
                             ),
                           ),
                         ),

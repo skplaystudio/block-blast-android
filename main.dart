@@ -505,21 +505,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                             color: Colors.white,
                             child: Center(
                               child: UnityBannerAd(
-                                key: ValueKey('unity-banner-$_unityBannerPlacement'),
                                 placementId: _unityBannerPlacement,
-                                size: BannerSize.standard,
-                                onLoad: (id) {
-                                  debugPrint('Unity banner loaded: $id');
-                                },
-                                onShown: (id) {
-                                  debugPrint('Unity banner shown: $id');
-                                },
-                                onClick: (id) {
-                                  debugPrint('Unity banner clicked: $id');
-                                },
-                                onFailed: (id, error, message) {
-                                  debugPrint('Unity banner failed: $id $error $message');
-                                },
+                                onLoad: (id) => debugPrint('Unity banner loaded: $id'),
+                                onFailed: (id, error, message) =>
+                                    debugPrint('Unity banner failed: $id $error $message'),
                               ),
                             ),
                           ),

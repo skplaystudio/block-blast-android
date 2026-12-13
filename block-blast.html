@@ -1593,14 +1593,14 @@ function initBanner(){
 // Refresh the visible banner without touching game layout, score, board or timers.
 // Keep a conservative 60-second interval and never refresh while backgrounded.
 setInterval(()=>{
-  if(document.hidden||AD_CONFIG.bannerEnabled===false)return;
+  if(document.hidden||AD_CONFIG.adsterraBannerEnabled!==true)return;
   const target=document.body.classList.contains("home")?homeBannerEl:bannerEl;
   if(target.classList.contains("show"))renderBannerFrame(target);
 },60000);
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden)return;
   const target=document.body.classList.contains("home")?homeBannerEl:bannerEl;
-  if(AD_CONFIG.bannerEnabled!==false&&!target.classList.contains("show"))initBanner();
+  if(AD_CONFIG.adsterraBannerEnabled===true&&!target.classList.contains("show"))initBanner();
 });
 function playAgain(){
   if(window.SKAds)window.SKAds.showInterstitial();

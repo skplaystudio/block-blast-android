@@ -46,9 +46,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   bool _loading = false;
   bool _unityBannerEnabled = false;
   bool _unityReady = false;
-  int _unityBannerRefreshKey = 0;
-  bool _appInForeground = true;
-  Timer? _unityBannerRefreshTimer;
   String _unityBannerPlacement = unityBannerPlacement;
   String _unityGameId = unityGameId;
   bool _unityTestMode = true;
@@ -59,19 +56,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _unityBannerRefreshTimer = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (!mounted || !_appInForeground || !_unityBannerEnabled || !_unityReady) return;
-      setState(() => _unityBannerRefreshKey++);
-    });
     _loadGame();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _appInForeground = state == AppLifecycleState.resumed;
-    if (_appInForeground && mounted && _unityBannerEnabled && _unityReady) {
-      setState(() => _unityBannerRefreshKey++);
-    }
     if (!_webViewReady) return;
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
@@ -323,7 +312,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _unityBannerRefreshTimer?.cancel();
     _splashFallback?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     if (_webViewReady) {
@@ -506,7 +494,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                             color: Colors.white,
                             child: Center(
                               child: UnityBannerAd(
-                                key: ValueKey('unity-banner-$_unityBannerRefreshKey'),
                                 placementId: _unityBannerPlacement,
                                 onLoad: (id) => debugPrint('Unity banner loaded: $id'),
                                 onFailed: (id, error, message) =>

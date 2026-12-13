@@ -6,6 +6,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -179,3 +182,9 @@ jobs:
         with:
           name: block-blast-signed-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish corrected v1.1.0 APK to existing release
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Publish corrected v1.1.0 APK'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v1.1.0 build/app/outputs/flutter-apk/app-release.apk --clobber

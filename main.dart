@@ -170,7 +170,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         _unityInitFuture = null;
       });
     }
-    await _unityInitFuture!.timeout(const Duration(seconds: 30));
+    try {
+      await _unityInitFuture!.timeout(const Duration(seconds: 30));
+    } catch (error) {
+      _unityInitFuture = null;
+      rethrow;
+    }
     if (!await UnityAds.isInitialized()) throw StateError('Unity Ads initialization failed');
     if (mounted && !_unityReady) setState(() => _unityReady = true);
   }
@@ -487,11 +492,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                           width: double.infinity,
                           child: ColoredBox(
                             color: Colors.white,
-                            child: UnityBannerAd(
-                              placementId: _unityBannerPlacement,
-                              onLoad: (id) => debugPrint('Unity banner loaded: $id'),
-                              onFailed: (id, error, message) =>
-                                  debugPrint('Unity banner failed: $id $error $message'),
+                            child: Center(
+                              child: UnityBannerAd(
+                                placementId: _unityBannerPlacement,
+                                onLoad: (id) => debugPrint('Unity banner loaded: $id'),
+                                onFailed: (id, error, message) =>
+                                    debugPrint('Unity banner failed: $id $error $message'),
+                              ),
                             ),
                           ),
                         ),

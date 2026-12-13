@@ -61,6 +61,22 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _saveAndLaunchExternalUri(Uri uri) async {
+    // Save the current board/tray before opening an advertiser outside the game.
+    // If Android recreates the Activity, the saved match is restored directly.
+    if (_webViewReady) {
+      try {
+        await controller.runJavaScript(
+          'if (window.saveBlockBlastProgress) { window.saveBlockBlastProgress(); } '
+          'try { localStorage.setItem("bb_resume_after_ad", "1"); } catch (e) {}',
+        );
+      } catch (error) {
+        debugPrint('Pre-ad game save failed: $error');
+      }
+    }
+    await _launchExternalUri(uri);
+  }
+
   Future<void> _launchExternalUri(Uri uri) async {
     try {
       final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -235,7 +251,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               // Keep the game WebView alive: open top-level advertiser pages
               // in the external browser instead of replacing/reloading the game.
               if (request.isMainFrame) {
-                unawaited(_launchExternalUri(uri));
+                unawaited(_saveAndLaunchExternalUri(uri));
                 return NavigationDecision.prevent;
               }
               return NavigationDecision.navigate;

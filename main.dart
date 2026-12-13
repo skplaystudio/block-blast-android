@@ -296,10 +296,21 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Future<bool> _handleBack() async {
     if (!_webViewReady) return false;
     try {
+      // First close any game-owned modal/settings screen.
       final result = await controller.runJavaScriptReturningResult(
         'window.bbHandleAndroidBack ? window.bbHandleAndroidBack() : false',
       );
-      return result == true || result.toString().toLowerCase() == 'true';
+      final handledByGame =
+          result == true || result.toString().toLowerCase() == 'true';
+      if (handledByGame) return true;
+
+      // Ad landing pages are currently allowed inside this WebView. If one
+      // opened over the game, Android Back must return to the previous page.
+      if (await controller.canGoBack()) {
+        await controller.goBack();
+        return true;
+      }
+      return false;
     } catch (error) {
       debugPrint('Android back handling failed: $error');
       return false;

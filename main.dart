@@ -8,10 +8,19 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:unity_ads_plugin/unity_ads_plugin.dart';
+
+const String unityGameId = '800527052';
+const String unityRewardedPlacement = 'BP_Rewarded_Android';
+const String unityInterstitialPlacement = 'BP_Interstitial_Android';
+const String unityBannerPlacement = 'BP_Banner_Android';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  UnityAds.init(gameId: unityGameId, testMode: true,
+    onComplete: () => debugPrint('Unity Ads initialized (test mode)'),
+    onFailed: (error, message) => debugPrint('Unity Ads init failed: $error $message'));
   runApp(const BlockBlastApp());
 }
 
@@ -38,6 +47,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   String? loadError;
   bool _webViewReady = false;
   bool _loading = false;
+  bool _unityBannerEnabled = false;
+  String _unityBannerPlacement = unityBannerPlacement;
   Timer? _splashFallback;
 
   @override
@@ -101,6 +112,57 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _handleUnityMessage(String raw) async {
+    if (raw == 'showInterstitial') {
+      await _showUnityVideoAd(unityInterstitialPlacement, rewarded: false);
+      return;
+    }
+    try {
+      final data = jsonDecode(raw);
+      if (data is! Map) return;
+      final type = data['type']?.toString();
+      if (type == 'adsConfig') {
+        if (!mounted) return;
+        setState(() {
+          _unityBannerEnabled = data['provider'] == 'unity' && data['bannerEnabled'] == true;
+          final placement = data['bannerPlacement']?.toString().trim() ?? '';
+          _unityBannerPlacement = placement.isNotEmpty ? placement : unityBannerPlacement;
+        });
+      } else if (type == 'showRewarded' || type == 'showInterstitial') {
+        final rewarded = type == 'showRewarded';
+        final requestId = data['requestId']?.toString() ?? '';
+        final placement = data['placementId']?.toString().trim() ?? '';
+        await _showUnityVideoAd(placement.isNotEmpty ? placement : (rewarded ? unityRewardedPlacement : unityInterstitialPlacement), rewarded: rewarded, requestId: requestId);
+      }
+    } catch (error) { debugPrint('Unity Ads bridge message failed: $error'); }
+  }
+
+  Future<void> _showUnityVideoAd(String placementId, {required bool rewarded, String requestId = ''}) async {
+    try {
+      if (!await UnityAds.isInitialized()) throw StateError('Unity Ads is not initialized');
+      await UnityAds.load(placementId: placementId, onFailed: (id, error, message) => debugPrint('Unity ad load failed ($id): $error $message'));
+      await UnityAds.showVideoAd(
+        placementId: placementId,
+        onComplete: (id) { if (rewarded && requestId.isNotEmpty) _sendUnityAdResult(requestId, true); },
+        onSkipped: (id) { if (rewarded && requestId.isNotEmpty) _sendUnityAdResult(requestId, false); },
+        onFailed: (id, error, message) {
+          debugPrint('Unity ad show failed ($id): $error $message');
+          if (rewarded && requestId.isNotEmpty) _sendUnityAdResult(requestId, false);
+        },
+      );
+    } catch (error) {
+      debugPrint('Unity ad request failed: $error');
+      if (rewarded && requestId.isNotEmpty) _sendUnityAdResult(requestId, false);
+    }
+  }
+
+  Future<void> _sendUnityAdResult(String requestId, bool completed) async {
+    if (!_webViewReady || requestId.isEmpty) return;
+    try {
+      final payload = jsonEncode({'requestId': requestId, 'completed': completed});
+      await controller.runJavaScript('if (window.bbUnityAdResult) { window.bbUnityAdResult(' + payload + '); }');
+    } catch (error) { debugPrint('Unity ad result bridge failed: $error'); }
+  }
   Future<void> _handleBridgeMessage(String raw) async {
     try {
       final decoded = jsonDecode(raw);
@@ -226,9 +288,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
       await controller.addJavaScriptChannel(
         'PostScoreAdChannel',
-        onMessageReceived: (JavaScriptMessage message) {
-          debugPrint('PostScoreAdChannel: ${message.message}');
-        },
+        onMessageReceived: (JavaScriptMessage message) => _handleUnityMessage(message.message),
       );
       await controller.addJavaScriptChannel(
         'AppBridge',

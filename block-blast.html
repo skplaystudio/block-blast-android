@@ -1570,7 +1570,7 @@ function giveUp(){
 }
 function renderBannerFrame(target){
   const html=(AD_CONFIG.bannerAdHtml||"").trim();
-  if(!html||AD_CONFIG.adsterraBannerEnabled!==true||AD_CONFIG.network!=="adsterra"){target.replaceChildren();target.classList.remove("show");return}
+  if(!html||AD_CONFIG.adsterraBannerEnabled!==true){target.replaceChildren();target.classList.remove("show");return}
   try{
     const frame=document.createElement("iframe");
     frame.title="Advertisement";frame.width="320";frame.height="50";

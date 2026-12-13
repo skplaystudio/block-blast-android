@@ -908,7 +908,7 @@ async function bbRefreshRemoteContent(){
 window.SKAds={
  showBanner:()=>{if(AD_CONFIG.bannerEnabled!==false&&window.BBGame&&typeof window.BBGame.initBanner==="function")window.BBGame.initBanner()},
  showReviveAd:(onSuccess,onSkip)=>{if(AD_CONFIG.reviveEnabled===false||!window.BBGame||typeof window.BBGame.showReviveAd!=="function"){if(typeof onSkip==="function")onSkip();return}return window.BBGame.showReviveAd(()=>{if(typeof onSuccess==="function")onSuccess()})},
- showInterstitial:()=>{if(AD_CONFIG.interstitialEnabled===false)return false;if(AD_CONFIG.gameOverAdUrl){try{window.open(AD_CONFIG.gameOverAdUrl,"_blank","noopener,noreferrer");return true}catch(e){}}try{if(window.PostScoreAdChannel&&typeof window.PostScoreAdChannel.postMessage==="function"){window.PostScoreAdChannel.postMessage("showInterstitial");return true}}catch(e){}return false}
+ showInterstitial:()=>{if(AD_CONFIG.interstitialEnabled!==true)return false;if(AD_CONFIG.network==="unity"){try{if(window.PostScoreAdChannel&&typeof window.PostScoreAdChannel.postMessage==="function"){window.PostScoreAdChannel.postMessage(JSON.stringify({type:"showInterstitial",placementId:AD_CONFIG.interstitialPlacement}));return true}}catch(e){}return false}if(AD_CONFIG.gameOverAdUrl){try{window.open(AD_CONFIG.gameOverAdUrl,"_blank","noopener,noreferrer");return true}catch(e){}}return false}
 };
 /* ===== SOUND CONFIG: optional real audio files (mp3/ogg/wav links or data: URLs). Empty = built-in synthesised sounds ===== */
 const SOUND_CONFIG={

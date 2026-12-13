@@ -1,4 +1,5 @@
 name: Build Block Blast APK
+# PR builds validate the latest Unity Ads integration; releases publish only from main pushes.
 
 on:
   push:

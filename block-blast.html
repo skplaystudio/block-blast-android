@@ -1525,7 +1525,26 @@ function initBanner(){
   bannerEl.replaceChildren();bannerEl.classList.remove("show");
   if(AD_CONFIG.bannerEnabled===false)return;
   const html=(AD_CONFIG.bannerAdHtml||"").trim();if(!html)return;
-  try{bannerEl.appendChild(document.createRange().createContextualFragment(html));bannerEl.classList.add("show")}catch(e){}
+  try{
+    const template=document.createElement("template");
+    template.innerHTML=html;
+    const scripts=Array.from(template.content.querySelectorAll("script"));
+    scripts.forEach(script=>script.remove());
+    bannerEl.appendChild(template.content);
+    scripts.forEach(source=>{
+      const script=document.createElement("script");
+      Array.from(source.attributes).forEach(attr=>script.setAttribute(attr.name,attr.value));
+      if(source.src){
+        script.async=source.async;
+        script.defer=source.defer;
+        script.src=source.src;
+      }else{
+        script.textContent=source.textContent||"";
+      }
+      bannerEl.appendChild(script);
+    });
+    bannerEl.classList.add("show");
+  }catch(e){console.error("Banner ad render failed:",e);bannerEl.replaceChildren();bannerEl.classList.remove("show")}
 }
 function playAgain(){
   if(window.SKAds)window.SKAds.showInterstitial();

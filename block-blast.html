@@ -325,11 +325,21 @@ function advanceCombo(streak,miss,linesCleared){
 }
 /* ===== AD CONFIG: paste your links / snippets here ===== */
 const AD_CONFIG={
-  reviveAdUrl:"",      // Direct Link opened when player taps "Watch Ad to Continue" (empty = no ad, revive after short delay)
-  bannerAdHtml:"",     // Optional banner HTML/script snippet (empty = banner slot stays hidden)
-  gameOverAdUrl:"",    // Optional extra ad opened when player taps "Play" on the match-end screen
-  maxRevives:3,        // Revives per run
-  reviveFallbackMs:6000// Safety timeout: revive is granted anyway if the ad never confirms (e.g. popup blocked)
+  network:"none",
+  provider:"none",
+  unityGameId:"800527052",
+  rewardedPlacement:"BP_Rewarded_Android",
+  interstitialPlacement:"BP_Interstitial_Android",
+  bannerPlacement:"BP_Banner_Android",
+  testMode:true,
+  bannerEnabled:false,
+  reviveEnabled:false,
+  interstitialEnabled:false,
+  reviveAdUrl:"",
+  bannerAdHtml:"",
+  gameOverAdUrl:"",
+  maxRevives:3,
+  reviveFallbackMs:45000
 };
 
 /* ===== SK PLAY STUDIO: Firebase live config + offline cache ===== */
@@ -830,15 +840,24 @@ function skShow(){openMoreSettings(false)}
 function skHide(){closeMoreSettings()}
 function skApplyAds(a){
  if(!a||typeof a!=="object")return;
- const network=String(a.network||"none").toLowerCase();
+ const network=String(a.network||a.provider||"none").toLowerCase();
+ AD_CONFIG.network=network;AD_CONFIG.provider=network;
  AD_CONFIG.bannerAdHtml=a.banner_html||a.bannerAdHtml||"";
  AD_CONFIG.reviveAdUrl=a.revive_url||a.reviveAdUrl||"";
  AD_CONFIG.gameOverAdUrl=a.interstitial_url||a.gameOverAdUrl||"";
+ AD_CONFIG.unityGameId=String(a.unity_game_id||a.unityGameId||"800527052");
+ AD_CONFIG.rewardedPlacement=String(a.unity_rewarded_placement||a.rewardedPlacement||"BP_Rewarded_Android");
+ AD_CONFIG.interstitialPlacement=String(a.unity_interstitial_placement||a.interstitialPlacement||"BP_Interstitial_Android");
+ AD_CONFIG.bannerPlacement=String(a.unity_banner_placement||a.bannerPlacement||"BP_Banner_Android");
+ AD_CONFIG.testMode=a.unity_test_mode!==false;
  if(a.max_revives!=null)AD_CONFIG.maxRevives=Math.max(0,Math.min(5,Number(a.max_revives)||0));
- if(a.revive_fallback_ms!=null)AD_CONFIG.reviveFallbackMs=Math.max(1000,Math.min(15000,Number(a.revive_fallback_ms)||6000));
- AD_CONFIG.network=network;AD_CONFIG.bannerEnabled=a.banner_enabled!==false&&network!=="none";
- AD_CONFIG.reviveEnabled=a.revive_enabled!==false&&network!=="none";
- AD_CONFIG.interstitialEnabled=a.interstitial_enabled!==false&&network!=="none";if(window.BBGame&&typeof window.BBGame.initBanner==="function")window.BBGame.initBanner();
+ AD_CONFIG.bannerEnabled=a.banner_enabled===true&&network!=="none";
+ AD_CONFIG.reviveEnabled=a.revive_enabled===true&&network!=="none";
+ AD_CONFIG.interstitialEnabled=a.interstitial_enabled===true&&network!=="none";
+ if(window.PostScoreAdChannel&&typeof window.PostScoreAdChannel.postMessage==="function"){
+  try{window.PostScoreAdChannel.postMessage(JSON.stringify({type:"adsConfig",provider:network,bannerEnabled:AD_CONFIG.bannerEnabled,bannerPlacement:AD_CONFIG.bannerPlacement,testMode:AD_CONFIG.testMode}))}catch(e){}
+ }
+ if(window.BBGame&&typeof window.BBGame.initBanner==="function")window.BBGame.initBanner();
 }
 function bbDecodeContentDocument(doc){
  const fields=doc&&doc.fields||{},out={};Object.keys(fields).forEach(k=>{out[k]=bbFirestoreValue(fields[k])});return out;
@@ -1412,21 +1431,34 @@ function noMoves(){
 
 // ---- Revive + Ads ----
 // Returns a cancel handle; every timer/listener it creates is released on finish or cancel.
-function triggerReviveAd(onAdComplete){
-  let done=false;const ts=[];
-  const onVis=()=>{if(document.visibilityState==="visible")ts.push(setTimeout(finish,400))};
-  function cleanup(){done=true;ts.forEach(clearTimeout);document.removeEventListener("visibilitychange",onVis)}
-  function finish(){if(done)return;cleanup();try{onAdComplete()}catch(e){}}
-  // Safety net: never leave the game stuck if the ad is blocked or never returns
-  ts.push(setTimeout(finish,AD_CONFIG.reviveFallbackMs));
-  try{
-    if(AD_CONFIG.reviveAdUrl){
-      const w=window.open(AD_CONFIG.reviveAdUrl,"_blank");
-      if(w){try{w.opener=null}catch(e){}document.addEventListener("visibilitychange",onVis)} // came back from ad -> watched
-      else ts.push(setTimeout(finish,600)); // popup blocked
-    }else ts.push(setTimeout(finish,800));   // no ad configured yet
-  }catch(e){ts.push(setTimeout(finish,300))}
-  return cleanup;
+const BB_UNITY_REWARD_CALLBACKS=new Map();
+let BB_UNITY_REWARD_SEQUENCE=0;
+window.bbUnityAdResult=function(result){
+ if(!result||typeof result!=="object")return;
+ const callback=BB_UNITY_REWARD_CALLBACKS.get(String(result.requestId||""));
+ if(!callback)return;
+ BB_UNITY_REWARD_CALLBACKS.delete(String(result.requestId));
+ if(result.completed===true)callback.complete();
+ else callback.fail();
+};
+function triggerReviveAd(onAdComplete,onAdFailed){
+ let done=false,timer=null,requestId="";
+ function cleanup(){if(done)return;done=true;if(timer)clearTimeout(timer);if(requestId)BB_UNITY_REWARD_CALLBACKS.delete(requestId)}
+ function fail(){if(done)return;cleanup();try{if(typeof onAdFailed==="function")onAdFailed()}catch(e){}}
+ function finish(){if(done)return;cleanup();try{onAdComplete()}catch(e){}}
+ if(AD_CONFIG.network!=="unity"||!AD_CONFIG.reviveEnabled||
+    !window.PostScoreAdChannel||typeof window.PostScoreAdChannel.postMessage!=="function"){
+   setTimeout(fail,0);return cleanup;
+ }
+ requestId="bb-reward-"+Date.now()+"-"+(++BB_UNITY_REWARD_SEQUENCE);
+ BB_UNITY_REWARD_CALLBACKS.set(requestId,{complete:finish,fail});
+ timer=setTimeout(fail,45000);
+ try{
+  window.PostScoreAdChannel.postMessage(JSON.stringify({
+   type:"showRewarded",requestId,placementId:AD_CONFIG.rewardedPlacement
+  }));
+ }catch(e){fail()}
+ return cleanup;
 }
 function showRevive(){
   sfx('over');busy=true;reviveOpen=true;adPending=false;
@@ -1510,13 +1542,17 @@ function doRevive(){
 }
 function onWatchAd(){
   if(!reviveOpen||adPending)return;
-  if(AD_CONFIG.reviveEnabled===false){doRevive();return;}
   adPending=true;const tok=adToken;
-  const b=$("watchAd");b.disabled=true;b.textContent="Loading ad…";
+  const b=$("watchAd");b.disabled=true;b.textContent="Loading rewarded ad…";
   adCancel=triggerReviveAd(()=>{
     adCancel=null;adPending=false;
-    if(tok!==adToken||!reviveOpen)return; // game was restarted meanwhile
+    if(tok!==adToken||!reviveOpen)return;
     doRevive();
+  },()=>{
+    adCancel=null;adPending=false;
+    if(tok!==adToken||!reviveOpen)return;
+    b.disabled=false;b.innerHTML="&#9654; Try Rewarded Ad Again";
+    showToast("Ad not completed. No revive was granted.");
   });
 }
 function giveUp(){

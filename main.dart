@@ -504,11 +504,46 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                           child: ColoredBox(
                             color: Colors.white,
                             child: Center(
-                              child: UnityBannerAd(
-                                placementId: _unityBannerPlacement,
-                                onLoad: (id) => debugPrint('Unity banner loaded: $id'),
-                                onFailed: (id, error, message) =>
-                                    debugPrint('Unity banner failed: $id $error $message'),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    height: 50,
+                                    width: double.infinity,
+                                    child: UnityBannerAd(
+                                      placementId: _unityBannerPlacement,
+                                      onLoad: (id) {
+                                        debugPrint('Unity banner loaded: $id');
+                                        if (mounted) {
+                                          setState(() => _unityBannerStatus = 'BANNER LOADED: $id');
+                                        }
+                                      },
+                                      onFailed: (id, error, message) {
+                                        final details = 'BANNER FAILED | placement=$id | error=$error | message=$message';
+                                        debugPrint(details);
+                                        if (mounted) {
+                                          setState(() => _unityBannerStatus = details);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    height: 24,
+                                    width: double.infinity,
+                                    child: Center(
+                                      child: Text(
+                                        _unityBannerStatus,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          color: Colors.black,
+                                          fontSize: 9,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),

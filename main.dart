@@ -147,19 +147,30 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       if (!_unityReady && mounted) setState(() => _unityReady = true);
       return;
     }
-    _unityInitFuture ??= UnityAds.init(
-      gameId: _unityGameId,
-      testMode: _unityTestMode,
-      onComplete: () {
-        debugPrint('Unity Ads initialized (testMode: $_unityTestMode)');
-        if (mounted) setState(() => _unityReady = true);
-      },
-      onFailed: (error, message) {
-        debugPrint('Unity Ads init failed: $error $message');
+    if (_unityInitFuture == null) {
+      final initialized = Completer<void>();
+      _unityInitFuture = initialized.future;
+      UnityAds.init(
+        gameId: _unityGameId,
+        testMode: _unityTestMode,
+        onComplete: () {
+          debugPrint('Unity Ads initialized (testMode: $_unityTestMode)');
+          if (mounted) setState(() => _unityReady = true);
+          if (!initialized.isCompleted) initialized.complete();
+        },
+        onFailed: (error, message) {
+          debugPrint('Unity Ads init failed: $error $message');
+          if (!initialized.isCompleted) {
+            initialized.completeError(StateError('$error: $message'));
+          }
+          _unityInitFuture = null;
+        },
+      ).catchError((error) {
+        if (!initialized.isCompleted) initialized.completeError(error);
         _unityInitFuture = null;
-      },
-    );
-    await _unityInitFuture;
+      });
+    }
+    await _unityInitFuture!.timeout(const Duration(seconds: 30));
     if (!await UnityAds.isInitialized()) throw StateError('Unity Ads initialization failed');
     if (mounted && !_unityReady) setState(() => _unityReady = true);
   }

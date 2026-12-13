@@ -18,9 +18,6 @@ const String unityBannerPlacement = 'BP_Banner_Android';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  UnityAds.init(gameId: unityGameId, testMode: true,
-    onComplete: () => debugPrint('Unity Ads initialized (test mode)'),
-    onFailed: (error, message) => debugPrint('Unity Ads init failed: $error $message'));
   runApp(const BlockBlastApp());
 }
 
@@ -48,7 +45,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   bool _webViewReady = false;
   bool _loading = false;
   bool _unityBannerEnabled = false;
+  bool _unityReady = false;
   String _unityBannerPlacement = unityBannerPlacement;
+  String _unityGameId = unityGameId;
+  bool _unityTestMode = true;
+  Future<void>? _unityInitFuture;
   Timer? _splashFallback;
 
   @override
@@ -125,9 +126,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         if (!mounted) return;
         setState(() {
           _unityBannerEnabled = data['provider'] == 'unity' && data['bannerEnabled'] == true;
+          _unityTestMode = data['testMode'] != false;
+          final gameId = data['gameId']?.toString().trim() ?? '';
+          _unityGameId = gameId.isNotEmpty ? gameId : unityGameId;
           final placement = data['bannerPlacement']?.toString().trim() ?? '';
           _unityBannerPlacement = placement.isNotEmpty ? placement : unityBannerPlacement;
         });
+        if (data['provider'] == 'unity') await _ensureUnityInitialized();
       } else if (type == 'showRewarded' || type == 'showInterstitial') {
         final rewarded = type == 'showRewarded';
         final requestId = data['requestId']?.toString() ?? '';
@@ -137,14 +142,41 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     } catch (error) { debugPrint('Unity Ads bridge message failed: $error'); }
   }
 
+  Future<void> _ensureUnityInitialized() async {
+    if (await UnityAds.isInitialized()) {
+      if (!_unityReady && mounted) setState(() => _unityReady = true);
+      return;
+    }
+    _unityInitFuture ??= UnityAds.init(
+      gameId: _unityGameId,
+      testMode: _unityTestMode,
+      onComplete: () {
+        debugPrint('Unity Ads initialized (testMode: $_unityTestMode)');
+        if (mounted) setState(() => _unityReady = true);
+      },
+      onFailed: (error, message) {
+        debugPrint('Unity Ads init failed: $error $message');
+        _unityInitFuture = null;
+      },
+    );
+    await _unityInitFuture;
+    if (!await UnityAds.isInitialized()) throw StateError('Unity Ads initialization failed');
+    if (mounted && !_unityReady) setState(() => _unityReady = true);
+  }
+
   Future<void> _showUnityVideoAd(String placementId, {required bool rewarded, String requestId = ''}) async {
     try {
-      if (!await UnityAds.isInitialized()) throw StateError('Unity Ads is not initialized');
+      await _ensureUnityInitialized();
+      final loadResult = Completer<bool>();
       await UnityAds.load(
         placementId: placementId,
-        onComplete: (id) => debugPrint('Unity ad loaded: $id'),
-        onFailed: (id, error, message) => debugPrint('Unity ad load failed ($id): $error $message'),
+        onComplete: (id) { debugPrint('Unity ad loaded: $id'); if (!loadResult.isCompleted) loadResult.complete(true); },
+        onFailed: (id, error, message) { debugPrint('Unity ad load failed ($id): $error $message'); if (!loadResult.isCompleted) loadResult.complete(false); },
       );
+      if (!await loadResult.future.timeout(const Duration(seconds: 20), onTimeout: () => false)) {
+        if (rewarded && requestId.isNotEmpty) _sendUnityAdResult(requestId, false);
+        return;
+      }
       await UnityAds.showVideoAd(
         placementId: placementId,
         onComplete: (id) { if (rewarded && requestId.isNotEmpty) _sendUnityAdResult(requestId, true); },
@@ -438,7 +470,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 : Column(
                     children: [
                       Expanded(child: WebViewWidget(controller: controller)),
-                      if (_unityBannerEnabled)
+                      if (_unityBannerEnabled && _unityReady)
                         SizedBox(
                           height: 50,
                           width: double.infinity,

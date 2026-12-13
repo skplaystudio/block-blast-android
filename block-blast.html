@@ -1542,6 +1542,12 @@ function doRevive(){
 }
 function onWatchAd(){
   if(!reviveOpen||adPending)return;
+  if(AD_CONFIG.network!=="unity"||AD_CONFIG.reviveEnabled!==true){
+    $("watchAd").disabled=true;
+    $("watchAd").textContent="Rewarded Ad Unavailable";
+    showToast("Rewarded Ads are currently unavailable.");
+    return;
+  }
   adPending=true;const tok=adToken;
   const b=$("watchAd");b.disabled=true;b.textContent="Loading rewarded ad…";
   adCancel=triggerReviveAd(()=>{

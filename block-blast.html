@@ -850,7 +850,7 @@ function skApplyAds(a){
  AD_CONFIG.interstitialPlacement=String(a.unity_interstitial_placement||a.interstitialPlacement||"BP_Interstitial_Android");
  AD_CONFIG.bannerPlacement=String(a.unity_banner_placement||a.bannerPlacement||"BP_Banner_Android");
  AD_CONFIG.testMode=a.unity_test_mode!==false;
- if(a.max_revives!=null)AD_CONFIG.maxRevives=Math.max(0,Math.min(5,Number(a.max_revives)||0));
+ if(a.max_revives!=null){const configuredMax=Number(a.max_revives);AD_CONFIG.maxRevives=Number.isFinite(configuredMax)&&configuredMax>=1?Math.max(1,Math.min(5,Math.floor(configuredMax))):3;}
  AD_CONFIG.bannerEnabled=a.banner_enabled===true&&network!=="none";
  AD_CONFIG.reviveEnabled=a.revive_enabled===true&&network!=="none";
  AD_CONFIG.interstitialEnabled=a.interstitial_enabled===true&&network!=="none";

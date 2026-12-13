@@ -35,17 +35,15 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
-
           gradle = Path("android/app/build.gradle.kts")
           if not gradle.is_file():
               raise SystemExit("Generated Android Gradle file not found")
           source = gradle.read_text()
-          pattern = r'applicationId\\s*=\\s*"[^"]+"'
-          updated, count = re.subn(pattern, 'applicationId = "com.skplaystudio.superblockblast"', source, count=1)
-          if count != 1:
-              raise SystemExit("Could not uniquely locate applicationId; stopping without building")
-          gradle.write_text(updated)
+          old = 'applicationId = "com.example.block_blast"'
+          new = 'applicationId = "com.skplaystudio.superblockblast"'
+          if source.count(old) != 1:
+              raise SystemExit("Default applicationId not found exactly once; stopping without building")
+          gradle.write_text(source.replace(old, new, 1))
           print("Android applicationId set to com.skplaystudio.superblockblast")
           PY
 

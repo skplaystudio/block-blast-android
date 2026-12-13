@@ -140,7 +140,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Future<void> _showUnityVideoAd(String placementId, {required bool rewarded, String requestId = ''}) async {
     try {
       if (!await UnityAds.isInitialized()) throw StateError('Unity Ads is not initialized');
-      await UnityAds.load(placementId: placementId, onFailed: (id, error, message) => debugPrint('Unity ad load failed ($id): $error $message'));
+      await UnityAds.load(
+        placementId: placementId,
+        onComplete: (id) => debugPrint('Unity ad loaded: $id'),
+        onFailed: (id, error, message) => debugPrint('Unity ad load failed ($id): $error $message'),
+      );
       await UnityAds.showVideoAd(
         placementId: placementId,
         onComplete: (id) { if (rewarded && requestId.isNotEmpty) _sendUnityAdResult(requestId, true); },
@@ -431,7 +435,25 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       ),
                     ),
                   )
-                : WebViewWidget(controller: controller),
+                : Column(
+                    children: [
+                      Expanded(child: WebViewWidget(controller: controller)),
+                      if (_unityBannerEnabled)
+                        SizedBox(
+                          height: 50,
+                          width: double.infinity,
+                          child: ColoredBox(
+                            color: Colors.white,
+                            child: UnityBannerAd(
+                              placementId: _unityBannerPlacement,
+                              onLoad: (id) => debugPrint('Unity banner loaded: $id'),
+                              onFailed: (id, error, message) =>
+                                  debugPrint('Unity banner failed: $id $error $message'),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
           ),
         ),
       );

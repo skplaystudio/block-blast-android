@@ -29,7 +29,7 @@ jobs:
           if [ -f block-blast.html ]; then cp block-blast.html assets/block-blast.html; fi
 
       - name: Generate Android project files
-        run: flutter create --platforms=android --project-name block_blast .
+        run: flutter create --platforms=android --org skplaystudio --project-name superblockblast .
 
       - name: Ensure release Android internet permission
         run: |

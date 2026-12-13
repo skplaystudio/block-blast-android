@@ -75,8 +75,8 @@ body{
 /* ---------- bottom banner ---------- */
 #banner{flex:none;width:100%;height:62px;display:none;align-items:center;justify-content:center;overflow:hidden;background:#fff}
 #banner.show{display:flex}
-#homeBanner{flex:none;width:100%;height:62px;display:none;align-items:center;justify-content:center;overflow:hidden;background:#fff;border-radius:8px}
-#homeBanner.show{display:flex}
+#homeBanner{flex:0 0 62px;width:100%;min-height:62px;height:62px;display:none;align-items:center;justify-content:center;overflow:hidden;background:#fff;border-radius:8px;position:relative;z-index:181;margin-top:6px}
+#homeBanner.show{display:flex!important;visibility:visible}
 /* ---------- fx ---------- */
 #fx{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:150}
 .pop{position:fixed;pointer-events:none;z-index:45;font-weight:900;font-size:28px;white-space:pre;line-height:1.1;font-style:italic;paint-order:stroke fill;-webkit-text-stroke:6px #b8435c;color:#fff4f6;
@@ -1524,35 +1524,40 @@ function giveUp(){
   cancelAd();
   reviveOpen=false;adPending=false;adToken++;reviveEl.classList.remove("show");gameOver();
 }
+function renderBannerFrame(target){
+  const html=(AD_CONFIG.bannerAdHtml||"").trim();
+  if(!html||AD_CONFIG.bannerEnabled===false){target.replaceChildren();target.classList.remove("show");return}
+  try{
+    const frame=document.createElement("iframe");
+    frame.title="Advertisement";frame.width="320";frame.height="50";
+    frame.setAttribute("frameborder","0");frame.setAttribute("scrolling","no");
+    frame.setAttribute("allow","autoplay");
+    frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation");
+    frame.style.cssText="display:block;width:320px;max-width:100%;height:50px;border:0;overflow:hidden;background:transparent";
+    frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;width:320px;height:50px;overflow:hidden;background:transparent">'+html+'</body></html>';
+    target.replaceChildren(frame);target.classList.add("show");
+  }catch(e){console.error("Banner ad render failed:",e);target.replaceChildren();target.classList.remove("show")}
+}
 function initBanner(){
   const onHome=document.body.classList.contains("home");
   const target=onHome?homeBannerEl:bannerEl;
   const inactive=onHome?bannerEl:homeBannerEl;
   inactive.replaceChildren();inactive.classList.remove("show");
-  target.replaceChildren();target.classList.remove("show");
-  if(AD_CONFIG.bannerEnabled===false)return;
-  const html=(AD_CONFIG.bannerAdHtml||"").trim();if(!html)return;
-  try{
-    // Run the unmodified Adsterra tag in its own document so document.write()
-    // works, while isolating advertiser navigation from the game document.
-    const frame=document.createElement("iframe");
-    frame.title="Advertisement";
-    frame.width="320";frame.height="50";
-    frame.setAttribute("frameborder","0");
-    frame.setAttribute("scrolling","no");
-    frame.setAttribute("allow","autoplay");
-    frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation");
-    frame.style.cssText="display:block;width:320px;max-width:100%;height:50px;border:0;overflow:hidden;background:transparent";
-    const srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;width:320px;height:50px;overflow:hidden;background:transparent">'+html+'</body></html>';
-    frame.srcdoc=srcdoc;
-    target.appendChild(frame);
-    target.classList.add("show");
-    if(!onHome)layout();
-  }catch(e){console.error("Banner ad render failed:",e);target.replaceChildren();target.classList.remove("show")}
+  renderBannerFrame(target);
+  if(!onHome)layout();
 }
-// Refresh only while the app is visible. A 60-second interval avoids aggressive
-// impression cycling; the game state is never restarted or reinitialized.
-setInterval(()=>{if(!document.hidden)initBanner()},60000);
+// Refresh the visible banner without touching game layout, score, board or timers.
+// Keep a conservative 60-second interval and never refresh while backgrounded.
+setInterval(()=>{
+  if(document.hidden||AD_CONFIG.bannerEnabled===false)return;
+  const target=document.body.classList.contains("home")?homeBannerEl:bannerEl;
+  if(target.classList.contains("show"))renderBannerFrame(target);
+},60000);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)return;
+  const target=document.body.classList.contains("home")?homeBannerEl:bannerEl;
+  if(AD_CONFIG.bannerEnabled!==false&&!target.classList.contains("show"))initBanner();
+});
 function playAgain(){
   if(window.SKAds)window.SKAds.showInterstitial();
   else if(AD_CONFIG.gameOverAdUrl){try{window.open(AD_CONFIG.gameOverAdUrl,"_blank")}catch(e){}}
@@ -1660,10 +1665,20 @@ function boot(){
  paintBoard();newTray();
  // WebView onPageFinished calls this; the 3-second Dart timer is an independent fallback.
  let splashHidden=false;
+ const resumeAfterAd=(()=>{try{return localStorage.getItem("bb_resume_after_ad")==="1"}catch(e){return false}})();
+ try{localStorage.removeItem("bb_resume_after_ad")}catch(e){}
  window.bbHideSplash=function(){
   if(splashHidden)return;splashHidden=true;
   const sp=$("splash");if(sp){sp.classList.add("fade");setTimeout(()=>{if(sp.parentNode)sp.remove()},500)}
-  showHome(saved);
+  if(resumeAfterAd&&saved){
+    document.documentElement.classList.remove("bb-intro");
+    document.body.classList.remove("home");
+    start(false);
+    applySaved(saved);
+    initBanner();
+  }else{
+    showHome(saved);
+  }
  };
  let splashTimerStarted=false;
  window.bbPageLoaded=function(){if(splashHidden||splashTimerStarted)return;splashTimerStarted=true;setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},2000)};

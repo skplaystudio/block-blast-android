@@ -1444,17 +1444,18 @@ window.bbUnityAdResult=function(result){
  else callback.fail();
 };
 function triggerReviveAd(onAdComplete,onAdFailed){
- let done=false,timer=null,requestId="";
- function cleanup(){if(done)return;done=true;if(timer)clearTimeout(timer);if(requestId)BB_UNITY_REWARD_CALLBACKS.delete(requestId)}
+ // No watch-duration timer: Unity's SDK completion callback decides the result,
+ // regardless of how long the creative runs.
+ let done=false,requestId="";
+ function cleanup(){if(done)return;done=true;if(requestId)BB_UNITY_REWARD_CALLBACKS.delete(requestId)}
  function fail(){if(done)return;cleanup();try{if(typeof onAdFailed==="function")onAdFailed()}catch(e){}}
- function finish(){if(done)return;cleanup();try{onAdComplete()}catch(e){}}
+ function finish(){if(done)return;cleanup();try{if(typeof onAdComplete==="function")onAdComplete()}catch(e){}}
  if(AD_CONFIG.network!=="unity"||!AD_CONFIG.reviveEnabled||
     !window.PostScoreAdChannel||typeof window.PostScoreAdChannel.postMessage!=="function"){
    setTimeout(fail,0);return cleanup;
  }
  requestId="bb-reward-"+Date.now()+"-"+(++BB_UNITY_REWARD_SEQUENCE);
  BB_UNITY_REWARD_CALLBACKS.set(requestId,{complete:finish,fail});
- timer=setTimeout(fail,45000);
  try{
   window.PostScoreAdChannel.postMessage(JSON.stringify({
    type:"showRewarded",requestId,placementId:AD_CONFIG.rewardedPlacement

@@ -1740,10 +1740,12 @@ function boot(){
    if(window.PostScoreAdChannel&&typeof window.PostScoreAdChannel.postMessage==="function"){
     window.PostScoreAdChannel.postMessage(JSON.stringify({type:"startupSplashReady"}));
    }else{
-    setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},10000);
+    // Web preview without the Android bridge: retain the branded splash briefly.
+    setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},45000);
    }
   }catch(e){
-   setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},10000);
+   // Do not bypass the native ad gate with a short local timer.
+   setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},45000);
   }
  };
  window.bbPageLoaded();
@@ -2072,16 +2074,6 @@ bbSafeStartup("live remote content",()=>bbRefreshRemoteContent());
 bbSafeStartup("game boot",boot);
 })();
 </script>
-<script>
-// Independent local safety net: even a startup exception cannot leave the branded splash covering the app forever.
-setTimeout(function(){
- const splash=document.getElementById("splash");
- if(!splash)return;
- if(typeof window.bbHideSplash==="function"){try{window.bbHideSplash();return}catch(e){}}
- splash.classList.add("fade");
- setTimeout(function(){if(splash.parentNode)splash.remove()},500);
- document.documentElement.classList.remove("bb-intro");
- document.body.classList.add("home");
-},12000);
+
 </body>
 </html>

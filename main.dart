@@ -133,13 +133,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       unawaited(_ensureUnityInitialized().then((_) {
         if (mounted && _hasInternet) {
           if (_unityBannerEnabled) setState(() => _unityBannerKey = UniqueKey());
-          unawaited(_maybeShowStartupInterstitial());
         }
       }).catchError((error) {
         debugPrint('Unity Ads reinitialization after reconnect failed: $error');
       }));
       debugPrint('Internet restored; Unity Ads initialization/request restarted');
-      unawaited(_maybeShowStartupInterstitial());
     } else if (!online) {
       debugPrint('Internet unavailable; hiding all banner space');
     }
@@ -252,8 +250,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             if (mounted) setState(() => _unityBannerStatus = 'Unity initialized; requesting banner...');
             if (_startupSplashRequested) {
               unawaited(_runStartupSplashAdFlow());
-            } else {
-              unawaited(_maybeShowStartupInterstitial());
             }
           } catch (error) {
             if (mounted) setState(() => _unityBannerStatus = 'Unity init failed: $error');

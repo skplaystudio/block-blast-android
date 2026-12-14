@@ -46,14 +46,49 @@ jobs:
               raise SystemExit("Generated Android settings.gradle.kts not found")
           source = settings.read_text()
           mirror = 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }'
-          if mirror not in source:
-              if "mavenCentral()" not in source:
-                  raise SystemExit("Could not find mavenCentral() in Android plugin/dependency repositories")
-              source = source.replace("mavenCentral()", mirror + "\n            mavenCentral()")
+
+          # Plugin marker dependencies are resolved from pluginManagement, not
+          # dependencyResolutionManagement. Add the mirror to BOTH repository
+          # blocks so Kotlin Gradle plugin transitive artifacts can resolve.
+          plugin_start = source.find("pluginManagement")
+          if plugin_start < 0:
+              raise SystemExit("Could not find pluginManagement block in settings.gradle.kts")
+          plugin_repo_start = source.find("repositories {", plugin_start)
+          if plugin_repo_start < 0:
+              raise SystemExit("Could not find pluginManagement repositories block")
+          plugin_repo_end = source.find("\n    }", plugin_repo_start)
+          if plugin_repo_end < 0:
+              raise SystemExit("Could not find end of pluginManagement repositories block")
+          plugin_block = source[plugin_repo_start:plugin_repo_end]
+          if mirror not in plugin_block:
+              if "gradlePluginPortal()" in plugin_block:
+                  plugin_block = plugin_block.replace(
+                      "gradlePluginPortal()",
+                      mirror + "\n        gradlePluginPortal()",
+                      1,
+                  )
+              elif "google()" in plugin_block:
+                  plugin_block = plugin_block.replace("google()", "google()\n        " + mirror, 1)
+              else:
+                  raise SystemExit("No supported repository insertion point in pluginManagement")
+              source = source[:plugin_repo_start] + plugin_block + source[plugin_repo_end:]
+
+          # Also keep the mirror ahead of mavenCentral in normal dependencies.
+          dependency_start = source.find("dependencyResolutionManagement")
+          if dependency_start >= 0:
+              dependency_block = source[dependency_start:]
+              if mirror not in dependency_block and "mavenCentral()" in dependency_block:
+                  dependency_block = dependency_block.replace(
+                      "mavenCentral()", mirror + "\n            mavenCentral()", 1
+                  )
+                  source = source[:dependency_start] + dependency_block
+
           settings.write_text(source)
-          if mirror not in settings.read_text():
-              raise SystemExit("Maven mirror configuration verification failed")
-          print("Google-hosted Maven Central mirror enabled before Maven Central")
+          verified = settings.read_text()
+          plugin_block = verified[verified.find("pluginManagement"):verified.find("plugins {")]
+          if mirror not in plugin_block:
+              raise SystemExit("Plugin repository mirror configuration verification failed")
+          print("Google-hosted Maven Central mirror enabled for plugin and dependency repositories")
           PY
 
       - name: Enable core library desugaring for notifications

@@ -12,6 +12,7 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   static Future<void>? _initialization;
+  static Future<void> _operationQueue = Future<void>.value();
   static const int _firstDailyNotificationId = 300;
 
   // 12 reminders spread from 6:00 AM through 10:00 PM (Asia/Kolkata).
@@ -113,10 +114,31 @@ class NotificationService {
     await androidPlugin?.requestNotificationsPermission();
   }
 
-  /// Schedule 12 repeating daily reminders. Android keeps these alarms
-  /// after the app process is swiped away from Recents.
+  /// Serialize schedule/cancel operations so a quick app resume cannot
+  /// race a background scheduling request.
+  static Future<void> _enqueue(Future<void> Function() action) {
+    final next = _operationQueue.then((_) => action());
+    _operationQueue = next.catchError((Object error) {
+      // Keep the queue usable after a platform notification error.
+    });
+    return next;
+  }
+
+  /// Remove only this game's daily reminder alarms while the player is active.
+  static Future<void> cancelDailyReminders() async {
+    await initialize();
+    await _enqueue(() async {
+      for (var i = 0; i < _dailyTimes.length; i++) {
+        await _plugin.cancel(_firstDailyNotificationId + i);
+      }
+    });
+  }
+
+  /// Schedule 12 repeating daily reminders while the app is in background.
+  /// Android retains these alarms after the process is swiped away.
   static Future<void> scheduleDailyReminders() async {
     await initialize();
+    await _enqueue(() async {
 
     final now = tz.TZDateTime.now(tz.local);
     const notificationDetails = NotificationDetails(
@@ -168,5 +190,6 @@ class NotificationService {
         matchDateTimeComponents: DateTimeComponents.time,
       );
     }
+    });
   }
 }

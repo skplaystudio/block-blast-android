@@ -398,6 +398,28 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
   .home-action{height:42px;min-height:42px}
 }
 
+
+/* Home crown/title/brand visual lift; multicolor lettering mirrors loading screen */
+.home-crown,.home-title,.home-brand{position:relative;top:-8px}
+.home-title{
+  width:100%;max-width:min(94%,380px);margin-left:auto;margin-right:auto;
+  font-size:clamp(27px,8.2vw,44px);font-weight:1000;
+  line-height:.96;letter-spacing:clamp(0px,.15vw,.6px);
+  text-align:center;text-shadow:0 4px 0 rgba(0,0,0,.28),0 5px 0 #24365d;
+  white-space:normal;
+}
+.home-title>div{display:block;width:100%;white-space:nowrap}
+.home-title>div+div{margin-top:0}
+.home-title span{display:inline-block;color:inherit;text-shadow:0 3px 0 rgba(0,0,0,.28)}
+.home-brand{margin-top:clamp(5px,1vh,9px);font-size:clamp(9px,2.9vw,14px);letter-spacing:clamp(.4px,.45vw,1.8px);white-space:nowrap}
+@media(max-width:360px){
+ .home-title{font-size:clamp(25px,7.6vw,29px);max-width:96%}
+ .home-brand{font-size:clamp(8px,2.55vw,9.5px);letter-spacing:.35px}
+}
+@media(max-height:650px){
+ .home-crown,.home-title,.home-brand{top:-5px}
+}
+
 </style>
 </head>
 <body>
@@ -413,7 +435,7 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
 </div>
 <div id="homeScreen" aria-label="Game Home Screen">
  <div class="home-top"><div class="home-best"><span data-crown></span><span>BEST <b id="homeBest">0</b></span></div><button id="homeGear" aria-label="Settings"><span data-gear></span></button></div>
- <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title">SUPER<br><span>BLOCK BLAST</span></div><div class="home-brand">PRESENTS BY SK PLAY STUDIO</div><div class="home-record">BEST SCORE: <b id="homeBestInline">0</b></div>
+ <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title"><div><span style="color:#ff5a5a">S</span><span style="color:#ffb400">U</span><span style="color:#4cd964">P</span><span style="color:#35c8ff">E</span><span style="color:#c58bff">R</span></div><div><span style="color:#c58bff">B</span><span style="color:#35c8ff">L</span><span style="color:#4cd964">O</span><span style="color:#ffb400">C</span><span style="color:#ff5a5a">K</span><span style="color:#ffb400"> </span><span style="color:#4cd964">B</span><span style="color:#35c8ff">L</span><span style="color:#c58bff">A</span><span style="color:#ffb400">S</span><span style="color:#ff5a5a">T</span></div></div><div class="home-brand">PRESENTS BY SK PLAY STUDIO</div>
  <div class="home-actions"><button class="home-action" id="homePlay">▶ &nbsp; PLAY</button><button class="home-action secondary" id="homeContinue" style="display:none">↻ &nbsp; CONTINUE</button><button class="home-action secondary" id="homeMoreGames">🎮 &nbsp; MORE GAMES <span class="app-count" id="homeMoreGamesCount">0</span></button></div></div>
  <div id="homePromoWrap"><div id="homePromoHeading">OUR APPS</div><div id="homePromoList" aria-label="Promoted apps"></div></div>
  <div id="homeBanner" aria-label="Advertisement"></div>
@@ -1917,7 +1939,7 @@ function intro(){
   },TIMING.introRowStart+rowsN*TIMING.introRowStep+TIMING.introBurstDelay);
   later(()=>{if(g!==gid)return;trayEl.style.visibility="";busy=false;introActive=false;startMusic()},TIMING.introRowStart+(rowsN-1)*TIMING.introRowStep+TIMING.introFinishDelay);
 }
-function showHome(saved){const valid=saved&&Number(saved.sc)>0;homeSaved=valid?saved:null;document.documentElement.classList.remove("bb-intro");loadBest();$("homeBest").textContent=best;$("homeBestInline").textContent=best;$("homeContinue").style.display=homeSaved?"block":"none";if(homeSaved)$("homeContinue").textContent="↻  CONTINUE · SCORE "+homeSaved.sc;document.body.classList.add("home");busy=false;homeOpen=false;stopMusic();initBanner();skRenderHomePromos();bbRenderPromotedApps()}
+function showHome(saved){const valid=saved&&Number(saved.sc)>0;homeSaved=valid?saved:null;document.documentElement.classList.remove("bb-intro");loadBest();$("homeBest").textContent=best;$("homeContinue").style.display=homeSaved?"block":"none";if(homeSaved)$("homeContinue").textContent="↻  CONTINUE · SCORE "+homeSaved.sc;document.body.classList.add("home");busy=false;homeOpen=false;stopMusic();initBanner();skRenderHomePromos();bbRenderPromotedApps()}
 function leaveHome(){document.body.classList.remove("home");initBanner()}
 function beginNewGame(){leaveHome();homeSaved=null;start(true)}
 function continueSavedGame(){const saved=homeSaved;if(!saved)return;leaveHome();start(false);if(!applySaved(saved))start(true);homeSaved=null}

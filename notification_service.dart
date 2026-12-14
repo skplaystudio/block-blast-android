@@ -110,10 +110,10 @@ class NotificationService {
   }) async {
     await initialize();
 
-    final currentHour = tz.TZDateTime.now(tz.local).hour;
-    final messages = _getMessagesForCurrentHour(currentHour);
-    final message = messages[Random().nextInt(messages.length)];
     final scheduledAt = tz.TZDateTime.now(tz.local).add(delay);
+    // Choose the message for the time slot when the notification will appear.
+    final messages = _getMessagesForCurrentHour(scheduledAt.hour);
+    final message = messages[Random().nextInt(messages.length)];
 
     const notificationDetails = NotificationDetails(
       android: AndroidNotificationDetails(

@@ -47,18 +47,14 @@ jobs:
               raise SystemExit("Android app Gradle file not found")
 
           source = gradle.read_text()
-
-          # Enable Java API desugaring inside the existing compileOptions block,
-          # or add the block inside android{} when the template has none.
-          compile_match = re.search(r'(?m)^([ \\t]*)compileOptions\\s*\\{([^}]*)\\}', source)
+          compile_match = re.search(r'(?m)^([ \t]*)compileOptions\s*\{([^}]*)\}', source)
           if compile_match:
               block = compile_match.group(0)
               if "isCoreLibraryDesugaringEnabled" not in block:
-                  insertion = compile_match.group(1) + "    isCoreLibraryDesugaringEnabled = true"
-                  block = block[:-1].rstrip() + "\\n" + insertion + "\\n" + compile_match.group(1) + "}"
+                  block = block[:-1].rstrip() + "\n" + compile_match.group(1) + "    isCoreLibraryDesugaringEnabled = true\n" + compile_match.group(1) + "}"
                   source = source[:compile_match.start()] + block + source[compile_match.end():]
           else:
-              android_match = re.search(r'(?m)^android\\s*\\{', source)
+              android_match = re.search(r'(?m)^android\s*\{', source)
               if not android_match:
                   raise SystemExit("Could not find android{} block")
               source = source[:android_match.end()] + """
@@ -69,18 +65,17 @@ jobs:
               }
           """ + source[android_match.end():]
 
-          # Add the required desugaring library to the app dependencies block.
-          dep_match = re.search(r'(?m)^dependencies\\s*\\{', source)
+          dep_match = re.search(r'(?m)^dependencies\s*\{', source)
           if not dep_match:
               raise SystemExit("Could not find dependencies{} block")
-          dep_close = source.find("\\n}", dep_match.end())
+          dep_close = source.find("\n}", dep_match.end())
           if dep_close < 0:
               raise SystemExit("Could not find end of dependencies{} block")
           if "desugar_jdk_libs" not in source:
-              source = source[:dep_close] + '\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")' + source[dep_close:]
+              source = source[:dep_close] + '\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")' + source[dep_close:]
 
           gradle.write_text(source)
-          print("Core library desugaring enabled and desugar_jdk_libs dependency added")
+          print("Core library desugaring enabled and dependency added")
           PY
 
       - name: Add local notification permissions

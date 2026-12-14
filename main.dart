@@ -33,7 +33,7 @@ Future<void> _initializeOptionalAppServices() async {
 
   try {
     await NotificationService.initialize();
-    await NotificationService.cancelInactivityReminder();
+    await NotificationService.cancelDailyReminders();
   } catch (error) {
     debugPrint('Optional notification setup failed; game will continue: $error');
   }
@@ -83,11 +83,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // A returning player must never receive the inactivity reminder.
+    // A returning player must never receive a scheduled game reminder.
     if (state == AppLifecycleState.resumed) {
       unawaited(
-        NotificationService.cancelInactivityReminder().catchError((error) {
-          debugPrint('Inactivity notification cancel failed: $error');
+        NotificationService.cancelDailyReminders().catchError((error) {
+          debugPrint('Daily notification cancel failed: $error');
         }),
       );
       if (_unityBannerEnabled && _unityReady && _unityBannerStatus.startsWith('BANNER FAILED')) {
@@ -95,11 +95,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       }
     }
 
-    // Reset the same notification ID whenever the game goes to background.
+    // Schedule the fixed daily reminders only while the game is in background.
     if (state == AppLifecycleState.paused) {
       unawaited(
-        NotificationService.scheduleInactivityReminder().catchError((error) {
-          debugPrint('Inactivity notification schedule failed: $error');
+        NotificationService.scheduleDailyReminders().catchError((error) {
+          debugPrint('Daily notification schedule failed: $error');
         }),
       );
     }

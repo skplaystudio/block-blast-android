@@ -16,12 +16,27 @@ const String unityRewardedPlacement = 'BP_Rewarded_Android';
 const String unityInterstitialPlacement = 'BP_Interstitial_Android';
 const String unityBannerPlacement = 'BP_Banner_Android';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  await NotificationService.initialize();
-  await NotificationService.cancelInactivityReminder();
+  // Start the game UI immediately. Notification setup must never prevent
+  // the app from opening if Android notification services are unavailable.
   runApp(const BlockBlastApp());
+  unawaited(_initializeOptionalAppServices());
+}
+
+Future<void> _initializeOptionalAppServices() async {
+  try {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  } catch (error) {
+    debugPrint('Immersive UI setup failed: $error');
+  }
+
+  try {
+    await NotificationService.initialize();
+    await NotificationService.cancelInactivityReminder();
+  } catch (error) {
+    debugPrint('Optional notification setup failed; game will continue: $error');
+  }
 }
 
 class BlockBlastApp extends StatelessWidget {

@@ -51,7 +51,7 @@ jobs:
           if compile_match:
               block = compile_match.group(0)
               if "isCoreLibraryDesugaringEnabled" not in block:
-                  block = block[:-1].rstrip() + "\n    isCoreLibraryDesugaringEnabled = true\n"
+                  block = block[:-1].rstrip() + "\n    isCoreLibraryDesugaringEnabled = true\n}"
                   source = source[:compile_match.start()] + block + source[compile_match.end():]
           else:
               android_match = re.search(r'\bandroid\s*\{', source)

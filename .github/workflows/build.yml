@@ -59,8 +59,32 @@ jobs:
           ]
           if missing:
               source = source[:opening.end()] + "\n" + "\n".join(missing) + source[opening.end():]
-              manifest.write_text(source)
-          print("Notification permissions verified in generated Android manifest")
+
+          # Required receivers let scheduled notifications fire and be restored
+          # after the device restarts.
+          receiver_block = """
+              <receiver
+                  android:exported="false"
+                  android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+              <receiver
+                  android:exported="false"
+                  android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+                  <intent-filter>
+                      <action android:name="android.intent.action.BOOT_COMPLETED" />
+                      <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                      <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                  </intent-filter>
+              </receiver>
+          """
+          if "com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" not in source:
+              app_close = source.rfind("</application>")
+              if app_close < 0:
+                  raise SystemExit("Generated Android manifest has no application closing tag")
+              source = source[:app_close] + receiver_block + "\n    " + source[app_close:]
+
+          manifest.write_text(source)
+          print("Notification permissions and scheduled-notification receivers verified")
           PY
 
       - name: Set Android package ID only

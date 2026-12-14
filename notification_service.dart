@@ -13,42 +13,71 @@ class NotificationService {
 
   static Future<void>? _initialization;
   static const int inactivityNotificationId = 202;
-  static const Duration defaultReminderDelay = Duration(hours: 2);
+  static const Duration defaultReminderDelay = Duration(minutes: 10);
 
-  static const List<Map<String, String>> _messages = [
-    {
-      'title': '🧩 Your next puzzle is waiting!',
-      'body': 'Come back to SUPER BLOCK BLAST and beat your best score! 🚀',
-    },
-    {
-      'title': '🔥 Ready for another round?',
-      'body': 'Your blocks miss you! Jump back in and keep the streak alive. 💪',
-    },
-    {
-      'title': '🏆 A new high score is calling!',
-      'body': 'Take a quick break from the break — your next win awaits. ✨',
-    },
-    {
-      'title': '🎮 Game time, champ!',
-      'body': 'Open SUPER BLOCK BLAST and see how many lines you can clear! 🧩',
-    },
-    {
-      'title': '🌟 The board is waiting for you',
-      'body': 'A fresh challenge is just one tap away. Come play! 😎',
-    },
-    {
-      'title': '💥 Can you beat your record?',
-      'body': 'Come back for another satisfying block-blasting session! 🚀',
-    },
-    {
-      'title': '👑 Champions make their next move',
-      'body': 'Your next SUPER BLOCK BLAST challenge is ready. Let’s go! 🏆',
-    },
-    {
-      'title': '⚡ Just one more round?',
-      'body': 'Clear lines, relax, and chase that new high score! 🎯',
-    },
-  ];
+  static List<Map<String, String>> _getMessagesForCurrentHour(int hour) {
+    if (hour >= 6 && hour < 12) {
+      return [
+        {
+          'title': 'Good Morning! ☀️ Ready to blast?',
+          'body': 'Subah ka pehla puzzle solve karo aur apna high score set karo! 🧩',
+        },
+        {
+          'title': 'Fresh Morning, Fresh Blocks! 🎮',
+          'body': '😊 New levels await! Din ki shuruat ek quick match se karo.',
+        },
+        {
+          'title': 'Wake up your brain! 🧠⚡',
+          'body': '2 minute ka block challenge aapka wait kar raha hai!',
+        },
+      ];
+    } else if (hour >= 12 && hour < 17) {
+      return [
+        {
+          'title': 'Break time? ⚡',
+          'body': 'Thoda relax karo aur Super Block Blast mein blocks clear karo!',
+        },
+        {
+          'title': 'Bored ho rahe ho? 🎯',
+          'body': 'Aao ek quick round khelein aur apna record todein! 🏆',
+        },
+        {
+          'title': 'Afternoon Puzzle Challenge! 🧩',
+          'body': 'Dekhte hain aaj aap kitne combos bana sakte ho! 🔥',
+        },
+      ];
+    } else if (hour >= 17 && hour < 21) {
+      return [
+        {
+          'title': 'Come back and play 🎮',
+          'body': '😊 New levels await! Shaam ka best timepass ready hai.',
+        },
+        {
+          'title': 'Beat your high score! 🏆',
+          'body': 'Aaj ka top score abhi tak nahi bana—ek aur try maaro! 💥',
+        },
+        {
+          'title': 'Evening Block Blast! 🌟',
+          'body': 'Din bhar ki thakan bhulao aur ek fun round khelo!',
+        },
+      ];
+    } else {
+      return [
+        {
+          'title': 'Sone se pehle ek last round? 🌙🎮',
+          'body': 'Apna aaj ka high score beat karke hi sona! 🏆',
+        },
+        {
+          'title': 'Night Chill Mode 🧩✨',
+          'body': 'Relaxing block puzzle aapka wait kar raha hai!',
+        },
+        {
+          'title': 'Almost at a new record! 🔥',
+          'body': 'Bas ek achha combo aur naya high score aapka!',
+        },
+      ];
+    }
+  }
 
   static Future<void> initialize() {
     return _initialization ??= _initializeOnce();
@@ -69,20 +98,21 @@ class NotificationService {
     await androidPlugin?.requestNotificationsPermission();
   }
 
-  /// Cancel ID 202 when the player opens or resumes the game.
+  /// Cancel ID 202 whenever the player opens or resumes the game.
   static Future<void> cancelInactivityReminder() async {
     await initialize();
     await _plugin.cancel(inactivityNotificationId);
   }
 
-  /// Schedule/reset ID 202 after the app goes to the background.
-  /// Pass Duration(seconds: 20) temporarily to test, then use the default.
+  /// Schedule/reset ID 202 ten minutes after the app goes to the background.
   static Future<void> scheduleInactivityReminder({
     Duration delay = defaultReminderDelay,
   }) async {
     await initialize();
 
-    final message = _messages[Random().nextInt(_messages.length)];
+    final currentHour = tz.TZDateTime.now(tz.local).hour;
+    final messages = _getMessagesForCurrentHour(currentHour);
+    final message = messages[Random().nextInt(messages.length)];
     final scheduledAt = tz.TZDateTime.now(tz.local).add(delay);
 
     const notificationDetails = NotificationDetails(

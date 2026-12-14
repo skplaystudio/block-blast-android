@@ -1571,7 +1571,7 @@ function giveUp(){
 }
 function renderBannerFrame(target){
   const html=(AD_CONFIG.bannerAdHtml||"").trim();
-  if(!html||AD_CONFIG.adsterraBannerEnabled!==true){target.replaceChildren();target.classList.remove("show");return}
+  if(!navigator.onLine||!html||AD_CONFIG.adsterraBannerEnabled!==true){target.replaceChildren();target.classList.remove("show");return}
   try{
     const frame=document.createElement("iframe");
     frame.title="Advertisement";frame.width="320";frame.height="50";
@@ -1594,12 +1594,17 @@ function initBanner(){
 // Refresh the visible banner without touching game layout, score, board or timers.
 // Keep a conservative 60-second interval and never refresh while backgrounded.
 setInterval(()=>{
-  if(document.hidden||AD_CONFIG.adsterraBannerEnabled!==true)return;
+  if(document.hidden||!navigator.onLine||AD_CONFIG.adsterraBannerEnabled!==true)return;
   const target=document.body.classList.contains("home")?homeBannerEl:bannerEl;
   if(target.classList.contains("show"))renderBannerFrame(target);
 },60000);
+window.addEventListener("offline",()=>{
+  [bannerEl,homeBannerEl].forEach(target=>{target.replaceChildren();target.classList.remove("show")});
+  layout();
+});
+window.addEventListener("online",()=>{if(AD_CONFIG.adsterraBannerEnabled===true)initBanner()});
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden)return;
+  if(document.hidden||!navigator.onLine)return;
   const target=document.body.classList.contains("home")?homeBannerEl:bannerEl;
   if(AD_CONFIG.adsterraBannerEnabled===true&&!target.classList.contains("show"))initBanner();
 });

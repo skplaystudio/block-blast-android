@@ -960,8 +960,11 @@ const SHAPES=[
   // New 2x4 full rectangle; 3x3 full square is already in the pool above.
   S(["####","####"])
 ];
-// Weighted large-shape entries. IDs refer to the appended 3x3 and 2x4 shapes below.
-const BIG_SHAPE_IDS=[30,35];
+// Resolve large-shape IDs from actual cell geometry, not fragile hard-coded indexes.
+const BIG_SHAPE_IDS=SHAPES.map((shape,index)=>({shape,index})).filter(({shape})=>{
+  const h=Math.max(...shape.map(([r])=>r))+1,w=Math.max(...shape.map(([,c])=>c))+1;
+  return (h===3&&w===3&&shape.length===9)||(h===2&&w===4&&shape.length===8);
+}).map(item=>item.index);
 const $=id=>document.getElementById(id);
 const boardEl=$("board"),trayEl=$("tray"),ghostEl=$("ghost"),overEl=$("over"),reviveEl=$("revive"),bannerEl=$("banner"),homeBannerEl=$("homeBanner"),toastEl=$("toast"),topEl=$("top");
 const fx=$("fx"),ctx=fx.getContext("2d");
@@ -1160,56 +1163,46 @@ function dealBoardMasks(board){
   return board.map(row=>{let mask=0;for(let c=0;c<N;c++)if(row[c])mask|=1<<c;return mask});
 }
 function fallbackDealTray(){
-  // Existing revive-tray approach: choose each piece only from shapes that fit
-  // after the previous simulated placements. Keep at least one empty cell for
-  // every remaining piece, so the fallback itself remains sequentially playable.
+  // Always return three visible pieces; prefer a sequence that is playable.
+  // If the board is blocked, retain a visible tray and let next() detect game-over.
   const rnd=a=>a[Math.floor(Math.random()*a.length)];
   const real=grid,tmp=real.map(row=>row.slice()),out=[];
   grid=tmp;
   try{
     for(let k=0;k<3;k++){
-      let empty=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!tmp[r][c])empty++;
-      const needed=2-k;
-      const cand=SHAPES.map(makePiece).filter(p=>p.shape.length<=empty-needed&&fitsAnywhere(p));
-      if(!cand.length){
-        // A single cell is always the safe continuation when space remains.
-        const single=makePiece(SHAPES[0]);
-        if(!fitsAnywhere(single))break;
-        const spots=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(canPlace(single,r,c))spots.push([r,c]);
-        const [r0,c0]=rnd(spots);tmp[r0][c0]=single.color;out.push(single);continue;
-      }
+      const cand=SHAPES.map(makePiece).filter(fitsAnywhere);
+      if(!cand.length){out.push(makePiece(SHAPES[0]));continue}
       const pick=rnd(cand),spots=[];
       for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(canPlace(pick,r,c))spots.push([r,c]);
+      if(!spots.length){out.push(makePiece(SHAPES[0]));continue}
       const [r0,c0]=rnd(spots);
       for(const [r,c] of pick.shape)tmp[r0+r][c0+c]=pick.color;
       out.push(makePiece(pick.shape));
     }
   }finally{grid=real}
-  // The game only deals a tray on a board with room to continue; keep a final
-  // one-cell safety net for unusual externally restored board states.
   while(out.length<3)out.push(makePiece(SHAPES[0]));
   return out;
 }
 function newTray(){
-  const masks=dealBoardMasks(grid),memo=new Map();
   let selected=null;
-  // About 25% of eligible tray rounds deliberately include a large 2x4 or 3x3.
-  // dealCanFinish verifies that all three pieces can still be placed in sequence.
-  if(Math.random()<0.25){
-    for(let attempt=0;attempt<120&&!selected;attempt++){
-      const bigId=BIG_SHAPE_IDS[Math.floor(Math.random()*BIG_SHAPE_IDS.length)];
-      const ids=shuffledTrayIds(bigId);
+  try{
+    const masks=dealBoardMasks(grid),memo=new Map();
+    // About 25% of eligible rounds deliberately include a large 2x4 or 3x3.
+    if(BIG_SHAPE_IDS.length&&Math.random()<0.25){
+      for(let attempt=0;attempt<120&&!selected;attempt++){
+        const bigId=BIG_SHAPE_IDS[Math.floor(Math.random()*BIG_SHAPE_IDS.length)];
+        const ids=shuffledTrayIds(bigId);
+        if(dealCanFinish(masks,ids,memo))selected=ids.map(id=>makePiece(SHAPES[id]));
+      }
+    }
+    for(let attempt=0;attempt<100&&!selected;attempt++){
+      const ids=[randShapeId(),randShapeId(),randShapeId()];
+      if(ids[0]===ids[1]&&ids[1]===ids[2])continue;
       if(dealCanFinish(masks,ids,memo))selected=ids.map(id=>makePiece(SHAPES[id]));
     }
-  }
-  // Normal selection for remaining rounds, with a safe fallback when the board
-  // has no playable continuation containing either large shape.
-  for(let attempt=0;attempt<100&&!selected;attempt++){
-    const ids=[randShapeId(),randShapeId(),randShapeId()];
-    if(ids[0]===ids[1]&&ids[1]===ids[2])continue;
-    if(dealCanFinish(masks,ids,memo))selected=ids.map(id=>makePiece(SHAPES[id]));
-  }
+  }catch(err){selected=null}
   pieces=selected||fallbackDealTray();
+  if(!Array.isArray(pieces)||pieces.length!==3)pieces=[makePiece(SHAPES[0]),makePiece(SHAPES[0]),makePiece(SHAPES[0])];
   renderTray();
 }
 function pieceGrid(p,size,cls){
@@ -1398,6 +1391,10 @@ function place(p,r0,c0){
   busy=true;
   for(const [r,c] of p.shape)grid[r0+r][c0+c]=p.color;
   p.used=true;
+  // Refill immediately on the final piece, without waiting for clear/combo animations.
+  if(Array.isArray(pieces)&&pieces.length===3&&pieces.every(piece=>piece.used)){
+    newTray();sfx('refill');
+  }
   let gained=p.shape.length*SCORE.perCell;
   paintBoard();
   // find full lines
@@ -1450,10 +1447,21 @@ function place(p,r0,c0){
   }
 }
 function next(){
-  if(pieces.every(p=>p.used)){newTray();sfx('refill')}
-  else {pieces.forEach(p=>{if(p.el){p.el.classList.toggle("used",p.used)}});updateDim()}
+  // Defensive recovery if an animation callback was skipped or an empty tray was restored.
+  if(!Array.isArray(pieces)||pieces.length!==3||pieces.every(p=>p.used)){
+    newTray();sfx('refill');
+  }else{
+    pieces.forEach(p=>{if(p.el)p.el.classList.toggle("used",p.used)});
+    updateDim();
+  }
   busy=false;save();
   const rem=pieces.filter(p=>!p.used);
+  if(rem.length===0){
+    newTray();sfx('refill');busy=false;save();
+    const fresh=pieces.filter(p=>!p.used);
+    if(!fresh.some(fitsAnywhere))noMoves();
+    return;
+  }
   if(!rem.some(fitsAnywhere))noMoves();
 }
 function noMoves(){

@@ -857,7 +857,7 @@ function skApplyAds(a){
  AD_CONFIG.reviveEnabled=a.revive_enabled===true&&network!=="none";
  AD_CONFIG.interstitialEnabled=a.interstitial_enabled===true&&network!=="none";
  if(window.PostScoreAdChannel&&typeof window.PostScoreAdChannel.postMessage==="function"){
-  try{window.PostScoreAdChannel.postMessage(JSON.stringify({type:"adsConfig",provider:network,bannerEnabled:AD_CONFIG.bannerEnabled,bannerPlacement:AD_CONFIG.bannerPlacement,interstitialEnabled:AD_CONFIG.interstitialEnabled,interstitialPlacement:AD_CONFIG.interstitialPlacement,gameId:AD_CONFIG.unityGameId,testMode:AD_CONFIG.testMode}))}catch(e){}
+  try{window.PostScoreAdChannel.postMessage(JSON.stringify({type:"adsConfig",provider:network,bannerEnabled:AD_CONFIG.bannerEnabled,bannerPlacement:AD_CONFIG.bannerPlacement,interstitialEnabled:AD_CONFIG.interstitialEnabled,unityVideoEnabled:AD_CONFIG.interstitialEnabled,interstitialPlacement:AD_CONFIG.interstitialPlacement,gameId:AD_CONFIG.unityGameId,testMode:AD_CONFIG.testMode}))}catch(e){}
  }
  if(window.BBGame&&typeof window.BBGame.initBanner==="function")window.BBGame.initBanner();
 }

@@ -436,6 +436,78 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
   text-shadow:0 3px 0 rgba(0,0,0,.28),0 4px 0 #24365d;
 }
 
+
+/* Classic Block-Blast home composition: brand high, action stack lower */
+.home-main{
+  position:relative;display:block;flex:1 1 auto;min-height:0;width:100%;
+  padding:0!important;margin:0;text-align:center;overflow:hidden;
+}
+.home-crown{
+  position:absolute;top:clamp(5px,1.2vh,14px);left:50%;transform:translateX(-50%);
+  width:clamp(68px,18vw,94px);height:clamp(52px,14vw,72px);
+  margin:0;z-index:1;
+}
+.home-title{
+  position:absolute;top:clamp(62px,13vh,105px);left:50%;transform:translateX(-50%);
+  width:100%;max-width:min(96%,410px);margin:0;
+  font-size:clamp(32px,9.2vw,49px);font-weight:1000;line-height:.98;
+  letter-spacing:clamp(0px,.15vw,.7px);text-align:center;
+  text-shadow:0 4px 0 rgba(0,0,0,.28),0 5px 0 #24365d;
+}
+.home-title>div{
+  display:flex;flex-flow:row nowrap;align-items:center;justify-content:center;
+  width:100%;max-width:100%;white-space:nowrap;
+}
+.home-title>div>span{
+  display:inline-block!important;flex:0 0 auto;width:auto!important;min-width:0;
+  white-space:pre;line-height:1;
+  text-shadow:0 3px 0 rgba(0,0,0,.28),0 4px 0 #24365d;
+}
+.home-brand{
+  position:absolute;top:clamp(164px,28vh,208px);left:50%;transform:translateX(-50%);
+  width:100%;max-width:100%;margin:0;padding:0 8px;box-sizing:border-box;
+  font-size:clamp(9px,2.8vw,14px);letter-spacing:clamp(.3px,.45vw,1.6px);
+  line-height:1.2;text-align:center;white-space:nowrap;
+}
+.home-actions{
+  position:absolute;left:50%;bottom:clamp(16px,3.5vh,32px);transform:translateX(-50%);
+  display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;align-items:center;
+  width:min(78%,280px);max-width:280px;min-width:0;
+  margin:0;padding:0;gap:clamp(8px,1.4vh,12px);
+}
+.home-action{
+  display:flex;align-items:center;justify-content:center;
+  width:100%;min-width:0;max-width:100%;height:clamp(44px,6.2vh,50px);
+  min-height:44px;box-sizing:border-box;padding:0 8px;
+  white-space:nowrap;overflow:hidden;line-height:1;
+  border-radius:12px;
+}
+#homeContinue{
+  white-space:nowrap;word-break:keep-all;overflow-wrap:normal;
+  font-size:clamp(11px,3.45vw,15px);letter-spacing:-.25px;
+}
+#homeMoreGames{display:none!important}
+#homeBanner{margin-bottom:env(safe-area-inset-bottom)}
+@media(max-width:360px){
+  .home-title{font-size:clamp(29px,8.7vw,34px);max-width:98%}
+  .home-brand{font-size:clamp(8px,2.45vw,9.5px);letter-spacing:.2px}
+  .home-actions{width:80%;max-width:252px}
+  #homeContinue{font-size:clamp(10px,3.2vw,12px);letter-spacing:-.35px}
+}
+@media(max-height:650px){
+  .home-crown{top:3px;width:58px;height:46px}
+  .home-title{top:49px;font-size:clamp(27px,7.5vw,37px)}
+  .home-brand{top:clamp(113px,23vh,143px);font-size:clamp(8px,2.5vw,11px)}
+  .home-actions{bottom:10px;gap:6px}
+  .home-action{height:42px;min-height:42px}
+}
+@media(max-height:560px){
+  .home-crown{top:1px;width:48px;height:38px}
+  .home-title{top:39px;font-size:clamp(24px,6.8vw,32px)}
+  .home-brand{top:clamp(91px,19vh,112px)}
+  .home-actions{bottom:5px;gap:5px}
+}
+
 </style>
 </head>
 <body>

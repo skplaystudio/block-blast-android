@@ -70,6 +70,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   String _unityBannerStatus = 'Unity banner: waiting for configuration';
   Future<void>? _unityInitFuture;
   Timer? _splashFallback;
+  Timer? _unityBannerRetryTimer;
+  int _unityBannerRetryAttempt = 0;
+  Key _unityBannerKey = UniqueKey();
 
   @override
   void initState() {
@@ -87,6 +90,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           debugPrint('Inactivity notification cancel failed: $error');
         }),
       );
+      if (_unityBannerEnabled && _unityReady && _unityBannerStatus.startsWith('BANNER FAILED')) {
+        _scheduleUnityBannerRetry();
+      }
     }
 
     // Reset the same notification ID whenever the game goes to background.
@@ -161,7 +167,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       final type = data['type']?.toString();
       if (type == 'adsConfig') {
         if (!mounted) return;
+        _unityBannerRetryTimer?.cancel();
+        _unityBannerRetryTimer = null;
+        _unityBannerRetryAttempt = 0;
         setState(() {
+          _unityBannerKey = UniqueKey();
           _unityBannerEnabled = data['provider'] == 'unity' && data['bannerEnabled'] == true;
           _unityTestMode = data['testMode'] != false;
           final gameId = data['gameId']?.toString().trim() ?? '';
@@ -225,6 +235,22 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
     if (!await UnityAds.isInitialized()) throw StateError('Unity Ads initialization failed');
     if (mounted && !_unityReady) setState(() => _unityReady = true);
+  }
+
+  void _scheduleUnityBannerRetry() {
+    if (!mounted || !_unityBannerEnabled || !_unityReady || _unityBannerRetryTimer != null) return;
+    final seconds = _unityBannerRetryAttempt == 0
+        ? 30
+        : (_unityBannerRetryAttempt == 1 ? 60 : 120);
+    _unityBannerRetryAttempt++;
+    _unityBannerRetryTimer = Timer(Duration(seconds: seconds), () {
+      _unityBannerRetryTimer = null;
+      if (!mounted || !_unityBannerEnabled || !_unityReady) return;
+      setState(() {
+        _unityBannerKey = UniqueKey();
+        _unityBannerStatus = 'Unity banner retrying...';
+      });
+    });
   }
 
   Future<void> _showUnityVideoAd(String placementId, {required bool rewarded, String requestId = ''}) async {
@@ -360,6 +386,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _splashFallback?.cancel();
+    _unityBannerRetryTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     if (_webViewReady) {
       controller.runJavaScript(
@@ -550,9 +577,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                                   width: double.infinity,
                                   child: _unityReady
                                       ? UnityBannerAd(
+                                          key: _unityBannerKey,
                                           placementId: _unityBannerPlacement,
                                           onLoad: (id) {
                                             debugPrint('Unity banner loaded: $id');
+                                            _unityBannerRetryTimer?.cancel();
+                                            _unityBannerRetryTimer = null;
+                                            _unityBannerRetryAttempt = 0;
                                             if (mounted) {
                                               setState(() => _unityBannerStatus = 'BANNER LOADED: $id');
                                             }
@@ -562,6 +593,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                                             debugPrint(details);
                                             if (mounted) {
                                               setState(() => _unityBannerStatus = details);
+                                              _scheduleUnityBannerRetry();
                                             }
                                           },
                                         )

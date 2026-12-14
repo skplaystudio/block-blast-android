@@ -113,13 +113,8 @@ class NotificationService {
     await androidPlugin?.requestNotificationsPermission();
   }
 
-  /// Cancel every daily reminder while the game is open.
-  static Future<void> cancelDailyReminders() async {
-    await initialize();
-    await _plugin.cancelAll();
-  }
-
-  /// Schedule the 12 fixed daily reminders when the game goes to background.
+  /// Schedule 12 repeating daily reminders. Android keeps these alarms
+  /// after the app process is swiped away from Recents.
   static Future<void> scheduleDailyReminders() async {
     await initialize();
 
@@ -137,8 +132,10 @@ class NotificationService {
       ),
     );
 
-    // Replace old schedules so there is never a duplicate set.
-    await _plugin.cancelAll();
+    // Replace only this feature's IDs; do not cancel unrelated notifications.
+    for (var i = 0; i < _dailyTimes.length; i++) {
+      await _plugin.cancel(_firstDailyNotificationId + i);
+    }
 
     for (var i = 0; i < _dailyTimes.length; i++) {
       final time = _dailyTimes[i];

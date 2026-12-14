@@ -49,7 +49,7 @@ jobs:
           if mirror not in source:
               if "mavenCentral()" not in source:
                   raise SystemExit("Could not find mavenCentral() in Android plugin/dependency repositories")
-              source = source.replace("mavenCentral()", mirror + "\\n            mavenCentral()")
+              source = source.replace("mavenCentral()", mirror + "\n            mavenCentral()")
           settings.write_text(source)
           if mirror not in settings.read_text():
               raise SystemExit("Maven mirror configuration verification failed")

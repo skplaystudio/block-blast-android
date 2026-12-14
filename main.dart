@@ -76,6 +76,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   int _unityBannerRetryAttempt = 0;
   bool _hasInternet = false;
   bool _unityBannerLoaded = false;
+  bool _unityStartupInterstitialEnabled = false;
+  bool _startupInterstitialAttempted = false;
+  String _unityInterstitialPlacement = unityInterstitialPlacement;
   Key _unityBannerKey = UniqueKey();
 
   @override
@@ -121,6 +124,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         debugPrint('Unity Ads reinitialization after reconnect failed: $error');
       }));
       debugPrint('Internet restored; Unity banner initialization/request restarted');
+      unawaited(_maybeShowStartupInterstitial());
     } else if (!online) {
       debugPrint('Internet unavailable; hiding all banner space');
     }
@@ -204,6 +208,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         setState(() {
           _unityBannerKey = UniqueKey();
           _unityBannerEnabled = data['provider'] == 'unity' && data['bannerEnabled'] == true;
+          _unityStartupInterstitialEnabled = data['provider'] == 'unity' && data['interstitialEnabled'] == true;
+          final interstitialPlacement = data['interstitialPlacement']?.toString().trim() ?? '';
+          _unityInterstitialPlacement = interstitialPlacement.isNotEmpty ? interstitialPlacement : unityInterstitialPlacement;
           _unityBannerLoaded = false;
           _unityTestMode = data['testMode'] != false;
           final gameId = data['gameId']?.toString().trim() ?? '';
@@ -216,6 +223,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           try {
             await _ensureUnityInitialized();
             if (mounted) setState(() => _unityBannerStatus = 'Unity initialized; requesting banner...');
+            unawaited(_maybeShowStartupInterstitial());
           } catch (error) {
             if (mounted) setState(() => _unityBannerStatus = 'Unity init failed: $error');
             rethrow;
@@ -283,6 +291,21 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         _unityBannerStatus = 'Unity banner retrying...';
       });
     });
+  }
+
+  Future<void> _maybeShowStartupInterstitial() async {
+    if (!mounted ||
+        !_webViewReady ||
+        !_hasInternet ||
+        !_unityReady ||
+        !_unityStartupInterstitialEnabled ||
+        _startupInterstitialAttempted) {
+      return;
+    }
+    // One interstitial attempt per cold app launch; no fill must not block gameplay.
+    _startupInterstitialAttempted = true;
+    debugPrint('Requesting startup Unity interstitial');
+    await _showUnityVideoAd(_unityInterstitialPlacement, rewarded: false);
   }
 
   Future<void> _showUnityVideoAd(String placementId, {required bool rewarded, String requestId = ''}) async {
@@ -496,6 +519,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             });
             // Send installed package version; HTML controls its own local intro timer.
             _sendAppInfo();
+            unawaited(_maybeShowStartupInterstitial());
           },
           onWebResourceError: _handleMainFrameError,
         ),

@@ -4,7 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Local-only inactivity reminders. No server, Firebase, or paid service.
+/// Local-only daily reminders. No server, Firebase, or paid service.
 class NotificationService {
   NotificationService._();
 
@@ -12,10 +12,25 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   static Future<void>? _initialization;
-  static const int inactivityNotificationId = 202;
-  static const Duration defaultReminderDelay = Duration(minutes: 10);
+  static const int _firstDailyNotificationId = 300;
 
-  static List<Map<String, String>> _getMessagesForCurrentHour(int hour) {
+  // 12 reminders spread from 6:00 AM through 10:00 PM (Asia/Kolkata).
+  static const List<List<int>> _dailyTimes = [
+    [6, 0],
+    [7, 27],
+    [8, 55],
+    [10, 22],
+    [11, 49],
+    [13, 16],
+    [14, 44],
+    [16, 11],
+    [17, 38],
+    [19, 5],
+    [20, 33],
+    [22, 0],
+  ];
+
+  static List<Map<String, String>> _getMessagesForHour(int hour) {
     if (hour >= 6 && hour < 12) {
       return [
         {
@@ -98,29 +113,23 @@ class NotificationService {
     await androidPlugin?.requestNotificationsPermission();
   }
 
-  /// Cancel ID 202 whenever the player opens or resumes the game.
-  static Future<void> cancelInactivityReminder() async {
+  /// Cancel every daily reminder while the game is open.
+  static Future<void> cancelDailyReminders() async {
     await initialize();
-    await _plugin.cancel(inactivityNotificationId);
+    await _plugin.cancelAll();
   }
 
-  /// Schedule/reset ID 202 ten minutes after the app goes to the background.
-  static Future<void> scheduleInactivityReminder({
-    Duration delay = defaultReminderDelay,
-  }) async {
+  /// Schedule the 12 fixed daily reminders when the game goes to background.
+  static Future<void> scheduleDailyReminders() async {
     await initialize();
 
-    final scheduledAt = tz.TZDateTime.now(tz.local).add(delay);
-    // Choose the message for the time slot when the notification will appear.
-    final messages = _getMessagesForCurrentHour(scheduledAt.hour);
-    final message = messages[Random().nextInt(messages.length)];
-
+    final now = tz.TZDateTime.now(tz.local);
     const notificationDetails = NotificationDetails(
       android: AndroidNotificationDetails(
-        'game_inactivity_reminders',
-        'Game reminders',
+        'game_daily_reminders',
+        'Daily game reminders',
         channelDescription:
-            'Friendly reminders when you have not played SUPER BLOCK BLAST.',
+            'Daily reminders to come back and play SUPER BLOCK BLAST.',
         importance: Importance.high,
         priority: Priority.high,
         playSound: true,
@@ -128,15 +137,39 @@ class NotificationService {
       ),
     );
 
-    await _plugin.zonedSchedule(
-      inactivityNotificationId,
-      message['title']!,
-      message['body']!,
-      scheduledAt,
-      notificationDetails,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
+    // Replace old schedules so there is never a duplicate set.
+    await _plugin.cancelAll();
+
+    for (var i = 0; i < _dailyTimes.length; i++) {
+      final time = _dailyTimes[i];
+      var scheduledAt = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day,
+        time[0],
+        time[1],
+      );
+
+      // If today's time has passed, the next occurrence is tomorrow.
+      if (!scheduledAt.isAfter(now)) {
+        scheduledAt = scheduledAt.add(const Duration(days: 1));
+      }
+
+      final messages = _getMessagesForHour(time[0]);
+      final message = messages[Random().nextInt(messages.length)];
+
+      await _plugin.zonedSchedule(
+        _firstDailyNotificationId + i,
+        message['title']!,
+        message['body']!,
+        scheduledAt,
+        notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    }
   }
 }

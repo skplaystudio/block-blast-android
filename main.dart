@@ -93,16 +93,25 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _checkInternetAccess() async {
-    bool online = false;
-    try {
-      final response = await http.get(
+    // Some carriers/private DNS setups block Google's 204 endpoint even when
+    // the device can reach ad networks. Probe independent endpoints in parallel
+    // so startup video ads are not incorrectly disabled on a working connection.
+    final probes = <Future<bool>>[
+      http.get(
         Uri.parse('https://www.google.com/generate_204'),
         headers: const {'Cache-Control': 'no-cache'},
-      ).timeout(const Duration(seconds: 4));
-      online = response.statusCode == 204;
-    } catch (_) {
-      online = false;
-    }
+      ).timeout(const Duration(seconds: 4)).then((r) => r.statusCode == 204).catchError((_) => false),
+      http.get(
+        Uri.parse('https://connectivitycheck.gstatic.com/generate_204'),
+        headers: const {'Cache-Control': 'no-cache'},
+      ).timeout(const Duration(seconds: 4)).then((r) => r.statusCode == 204).catchError((_) => false),
+      http.get(
+        Uri.parse('https://www.cloudflare.com/cdn-cgi/trace'),
+        headers: const {'Cache-Control': 'no-cache'},
+      ).timeout(const Duration(seconds: 4)).then((r) => r.statusCode == 200).catchError((_) => false),
+    ];
+    final results = await Future.wait(probes);
+    final online = results.any((reachable) => reachable);
     if (!mounted || online == _hasInternet) return;
     setState(() {
       _hasInternet = online;

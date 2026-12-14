@@ -73,6 +73,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Timer? _splashFallback;
   Timer? _unityBannerRetryTimer;
   Timer? _internetCheckTimer;
+  Timer? _startupInterstitialTimer;
   int _unityBannerRetryAttempt = 0;
   bool _hasInternet = false;
   bool _unityBannerLoaded = false;
@@ -307,16 +308,31 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Future<void> _maybeShowStartupInterstitial() async {
     if (!mounted ||
         !_webViewReady ||
-        !_hasInternet ||
         !_unityReady ||
         !_unityStartupInterstitialEnabled ||
-        _startupInterstitialAttempted) {
+        _startupInterstitialAttempted ||
+        _startupInterstitialTimer != null) {
       return;
     }
-    // One interstitial attempt per cold app launch; no fill must not block gameplay.
-    _startupInterstitialAttempted = true;
-    debugPrint('Requesting startup Unity interstitial');
-    await _showUnityVideoAd(_unityInterstitialPlacement, rewarded: false);
+
+    // Let the first game screen settle before showing the launch ad.
+    // The Unity SDK's load result is the authoritative check for ad availability;
+    // a separate connectivity URL can be blocked while Unity Ads itself works.
+    _startupInterstitialTimer = Timer(const Duration(seconds: 3), () {
+      _startupInterstitialTimer = null;
+      if (!mounted ||
+          !_webViewReady ||
+          !_unityReady ||
+          !_unityStartupInterstitialEnabled ||
+          _startupInterstitialAttempted) {
+        return;
+      }
+      // One attempt per cold app launch. If there is no connection/fill,
+      // Unity load fails and the game continues without blocking.
+      _startupInterstitialAttempted = true;
+      debugPrint('Requesting delayed startup Unity interstitial');
+      unawaited(_showUnityVideoAd(_unityInterstitialPlacement, rewarded: false));
+    });
   }
 
   Future<void> _showUnityVideoAd(String placementId, {required bool rewarded, String requestId = ''}) async {
@@ -454,6 +470,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _splashFallback?.cancel();
     _unityBannerRetryTimer?.cancel();
     _internetCheckTimer?.cancel();
+    _startupInterstitialTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     if (_webViewReady) {
       controller.runJavaScript(

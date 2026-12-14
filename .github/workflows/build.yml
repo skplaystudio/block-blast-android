@@ -45,16 +45,16 @@ jobs:
           gradle = Path("android/app/build.gradle.kts")
           if not gradle.is_file():
               raise SystemExit("Android app Gradle file not found")
-
           source = gradle.read_text()
-          compile_match = re.search(r'(?m)^([ \t]*)compileOptions\s*\{([^}]*)\}', source)
+
+          compile_match = re.search(r'compileOptions\s*\{([^}]*)\}', source)
           if compile_match:
               block = compile_match.group(0)
               if "isCoreLibraryDesugaringEnabled" not in block:
-                  block = block[:-1].rstrip() + "\n" + compile_match.group(1) + "    isCoreLibraryDesugaringEnabled = true\n" + compile_match.group(1) + "}"
+                  block = block[:-1].rstrip() + "\n    isCoreLibraryDesugaringEnabled = true\n"
                   source = source[:compile_match.start()] + block + source[compile_match.end():]
           else:
-              android_match = re.search(r'(?m)^android\s*\{', source)
+              android_match = re.search(r'\bandroid\s*\{', source)
               if not android_match:
                   raise SystemExit("Could not find android{} block")
               source = source[:android_match.end()] + """
@@ -65,17 +65,32 @@ jobs:
               }
           """ + source[android_match.end():]
 
-          dep_match = re.search(r'(?m)^dependencies\s*\{', source)
-          if not dep_match:
-              raise SystemExit("Could not find dependencies{} block")
-          dep_close = source.find("\n}", dep_match.end())
-          if dep_close < 0:
-              raise SystemExit("Could not find end of dependencies{} block")
-          if "desugar_jdk_libs" not in source:
-              source = source[:dep_close] + '\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")' + source[dep_close:]
+          dependency = '    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+          dep_match = re.search(r'\bdependencies\s*\{', source)
+          if dep_match:
+              if "desugar_jdk_libs" not in source:
+                  # Locate the matching closing brace, allowing nested blocks.
+                  opening = source.find("{", dep_match.start())
+                  depth = 0
+                  closing = -1
+                  for index in range(opening, len(source)):
+                      if source[index] == "{":
+                          depth += 1
+                      elif source[index] == "}":
+                          depth -= 1
+                          if depth == 0:
+                              closing = index
+                              break
+                  if closing < 0:
+                      raise SystemExit("Could not find closing dependencies brace")
+                  source = source[:closing] + dependency + "\n" + source[closing:]
+          else:
+              source += "\n\ndependencies {\n" + dependency + "\n}\n"
 
+          if "isCoreLibraryDesugaringEnabled = true" not in source or "desugar_jdk_libs:2.1.4" not in source:
+              raise SystemExit("Desugaring configuration verification failed")
           gradle.write_text(source)
-          print("Core library desugaring enabled and dependency added")
+          print("Core library desugaring configured and verified")
           PY
 
       - name: Add local notification permissions

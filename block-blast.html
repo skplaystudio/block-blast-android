@@ -290,6 +290,83 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
   .home-brand{letter-spacing:1px}
 }
 
+
+/* Home-screen compact reference layout: responsive title, centered actions, banner clearance */
+#homeScreen{
+  box-sizing:border-box;
+  padding-top:calc(env(safe-area-inset-top) + clamp(10px,1.8vh,18px));
+  padding-bottom:calc(env(safe-area-inset-bottom) + 8px);
+  gap:clamp(3px,.8vh,8px);
+}
+.home-top{flex:0 0 44px;min-height:44px}
+.home-main{
+  width:100%;min-width:0;min-height:0;flex:1 1 auto;
+  display:flex;align-items:center;justify-content:center;
+  padding:clamp(2px,.7vh,7px) 0;gap:0;
+}
+.home-crown{flex:0 0 auto;margin-bottom:clamp(3px,.7vh,7px)}
+.home-title{
+  width:100%;max-width:min(92%,360px);min-width:0;
+  margin:0 auto;
+  font-size:clamp(27px,8.2vw,44px);
+  line-height:.94;letter-spacing:clamp(0px,.15vw,.6px);
+  text-align:center;white-space:normal;
+}
+.home-title span{
+  display:block;width:100%;white-space:nowrap;
+  font-size:1em;letter-spacing:inherit;
+}
+.home-brand{
+  width:100%;max-width:100%;white-space:nowrap;
+  text-align:center;overflow:hidden;text-overflow:clip;
+  font-size:clamp(9px,2.9vw,14px);
+  letter-spacing:clamp(.4px,.45vw,1.8px);
+  line-height:1.15;margin-top:clamp(5px,1vh,9px);
+}
+.home-record{
+  text-align:center;white-space:nowrap;
+  font-size:clamp(11px,3.2vw,14px);
+  line-height:1.2;margin-top:clamp(5px,1vh,9px);
+}
+.home-actions{
+  width: min(76%, 270px);
+  max-width:270px;min-width:210px;
+  margin:clamp(9px,1.8vh,16px) auto 0;
+  display:flex;align-items:stretch;justify-content:center;
+  gap:clamp(6px,1vh,9px);flex:0 0 auto;
+}
+.home-action{
+  width:100%;max-width:100%;box-sizing:border-box;
+  min-height:44px;height:clamp(44px,6.5vh,52px);
+  padding:0 12px;font-size:clamp(16px,4.5vw,19px);
+}
+#homePromoWrap{flex:0 1 auto;min-height:0;width:100%;max-width:560px}
+#homeBanner{
+  flex:0 0 62px;min-height:62px;width:100%;
+  margin-bottom:env(safe-area-inset-bottom);
+}
+@media(max-width:360px){
+  .home-title{font-size:clamp(25px,7.6vw,29px);max-width:94%}
+  .home-brand{font-size:clamp(8px,2.55vw,9.5px);letter-spacing:.35px}
+  .home-actions{width:78%;min-width:0;max-width:250px}
+}
+@media(max-height:650px){
+  .home-main{padding:1px 0}
+  .home-crown{width:clamp(54px,15vw,68px);height:clamp(44px,12vw,54px);margin-bottom:2px}
+  .home-title{font-size:clamp(25px,7.4vw,36px)}
+  .home-brand{margin-top:4px}
+  .home-record{margin-top:4px}
+  .home-actions{margin-top:6px;gap:5px}
+  .home-action{height:42px;min-height:42px}
+}
+@media(max-height:560px){
+  #homePromoWrap{display:none}
+  .home-main{justify-content:space-evenly}
+  .home-crown{width:48px;height:40px}
+  .home-title{font-size:clamp(23px,6.8vw,32px)}
+  .home-actions{margin-top:4px}
+}
+
 </style>
 </head>
 <body>

@@ -36,6 +36,26 @@ jobs:
       - name: Generate Android project files
         run: flutter create --platforms=android --project-name block_blast .
 
+      - name: Add Google-hosted Maven Central mirror to avoid rate limits
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          settings = Path("android/settings.gradle.kts")
+          if not settings.is_file():
+              raise SystemExit("Generated Android settings.gradle.kts not found")
+          source = settings.read_text()
+          mirror = 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }'
+          if mirror not in source:
+              if "mavenCentral()" not in source:
+                  raise SystemExit("Could not find mavenCentral() in Android plugin/dependency repositories")
+              source = source.replace("mavenCentral()", mirror + "\\n            mavenCentral()")
+          settings.write_text(source)
+          if mirror not in settings.read_text():
+              raise SystemExit("Maven mirror configuration verification failed")
+          print("Google-hosted Maven Central mirror enabled before Maven Central")
+          PY
+
       - name: Enable core library desugaring for notifications
         run: |
           python3 - <<'PY'

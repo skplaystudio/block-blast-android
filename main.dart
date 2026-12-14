@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity_ads_plugin/unity_ads_plugin.dart';
+import 'notification_service.dart';
 
 const String unityGameId = '800527052';
 const String unityRewardedPlacement = 'BP_Rewarded_Android';
@@ -18,6 +19,8 @@ const String unityBannerPlacement = 'BP_Banner_Android';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  await NotificationService.initialize();
+  await NotificationService.cancelInactivityReminder();
   runApp(const BlockBlastApp());
 }
 
@@ -62,6 +65,24 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // A returning player must never receive the inactivity reminder.
+    if (state == AppLifecycleState.resumed) {
+      unawaited(
+        NotificationService.cancelInactivityReminder().catchError((error) {
+          debugPrint('Inactivity notification cancel failed: $error');
+        }),
+      );
+    }
+
+    // Reset the same notification ID whenever the game goes to background.
+    if (state == AppLifecycleState.paused) {
+      unawaited(
+        NotificationService.scheduleInactivityReminder().catchError((error) {
+          debugPrint('Inactivity notification schedule failed: $error');
+        }),
+      );
+    }
+
     if (!_webViewReady) return;
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
@@ -497,39 +518,53 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 : Column(
                     children: [
                       Expanded(child: WebViewWidget(controller: controller)),
-                      if (_unityBannerEnabled && _unityReady)
+                      if (_unityBannerEnabled)
                         SizedBox(
-                          height: 50,
+                          // Keep the 50px ad view and the diagnostic line in
+                          // separate vertical space; the old 50px parent clipped
+                          // the status text completely.
+                          height: 78,
                           width: double.infinity,
                           child: ColoredBox(
                             color: Colors.white,
-                            child: Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  SizedBox(
-                                    height: 50,
-                                    width: double.infinity,
-                                    child: UnityBannerAd(
-                                      placementId: _unityBannerPlacement,
-                                      onLoad: (id) {
-                                        debugPrint('Unity banner loaded: $id');
-                                        if (mounted) {
-                                          setState(() => _unityBannerStatus = 'BANNER LOADED: $id');
-                                        }
-                                      },
-                                      onFailed: (id, error, message) {
-                                        final details = 'BANNER FAILED | placement=$id | error=$error | message=$message';
-                                        debugPrint(details);
-                                        if (mounted) {
-                                          setState(() => _unityBannerStatus = details);
-                                        }
-                                      },
-                                    ),
-                                  ),
-                                  SizedBox(
-                                    height: 24,
-                                    width: double.infinity,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  height: 50,
+                                  width: double.infinity,
+                                  child: _unityReady
+                                      ? UnityBannerAd(
+                                          placementId: _unityBannerPlacement,
+                                          onLoad: (id) {
+                                            debugPrint('Unity banner loaded: $id');
+                                            if (mounted) {
+                                              setState(() => _unityBannerStatus = 'BANNER LOADED: $id');
+                                            }
+                                          },
+                                          onFailed: (id, error, message) {
+                                            final details = 'BANNER FAILED | placement=$id | error=$error | message=$message';
+                                            debugPrint(details);
+                                            if (mounted) {
+                                              setState(() => _unityBannerStatus = details);
+                                            }
+                                          },
+                                        )
+                                      : Center(
+                                          child: Text(
+                                            _unityBannerStatus,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(color: Colors.black, fontSize: 10),
+                                          ),
+                                        ),
+                                ),
+                                SizedBox(
+                                  height: 28,
+                                  width: double.infinity,
+                                  child: ColoredBox(
+                                    color: Color(0xFFF2F2F2),
                                     child: Center(
                                       child: Text(
                                         _unityBannerStatus,
@@ -543,8 +578,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                                       ),
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         ),

@@ -30,10 +30,38 @@ jobs:
         run: |
           mkdir -p lib assets
           if [ -f main.dart ]; then cp main.dart lib/main.dart; fi
+          if [ -f notification_service.dart ]; then cp notification_service.dart lib/notification_service.dart; fi
           if [ -f block-blast.html ]; then cp block-blast.html assets/block-blast.html; fi
 
       - name: Generate Android project files
         run: flutter create --platforms=android --project-name block_blast .
+
+      - name: Add local notification permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          permissions = [
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.RECEIVE_BOOT_COMPLETED",
+              "android.permission.SCHEDULE_EXACT_ALARM",
+          ]
+          opening = re.search(r'<manifest\\b[^>]*>', source)
+          if not opening:
+              raise SystemExit("Generated Android manifest has no manifest tag")
+          missing = [
+              f'    <uses-permission android:name="{name}" />'
+              for name in permissions
+              if not re.search(r'<uses-permission\\b[^>]*android:name=["\\']' + re.escape(name) + r'["\\']', source)
+          ]
+          if missing:
+              source = source[:opening.end()] + "\\n" + "\\n".join(missing) + source[opening.end():]
+              manifest.write_text(source)
+          print("Notification permissions verified in generated Android manifest")
+          PY
 
       - name: Set Android package ID only
         run: |

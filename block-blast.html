@@ -53,7 +53,7 @@ body{
   border-color:var(--h) var(--l) var(--l) var(--h)}
 .c.p{background:var(--f);opacity:.55}
 /* line-clear: cells swell, show a thumbs-up in their own colour, then fade */
-.c.blast{animation:blast var(--blast-duration,300ms) ease-out forwards;z-index:2}
+.c.blast{animation:blast var(--blast-duration,140ms) ease-out forwards;z-index:2}
 .c.blast::after{content:"";position:absolute;inset:14%;background:var(--l);opacity:.9;pointer-events:none;
   -webkit-mask:var(--thumb) center/contain no-repeat;mask:var(--thumb) center/contain no-repeat}
 @keyframes blast{0%{transform:scale(1);opacity:1}30%{transform:scale(1.12);opacity:1}70%{transform:scale(1.1);opacity:1}100%{transform:scale(.6);opacity:0}}
@@ -64,13 +64,13 @@ body{
 /* ---------- tray ---------- */
 #tray{flex:none;width:100%;max-width:560px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:auto 0 auto;padding:0 6px}
 .slot{display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;min-width:0}
-.piece{display:grid;touch-action:none;cursor:grab;transition:opacity .2s}
+.piece{display:grid;touch-action:none;cursor:grab;transition:opacity .14s}
 .piece.used{visibility:hidden}
 .piece.lifted{opacity:.25}
 .piece.dim{opacity:.4;filter:grayscale(.6)}
 #ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50;display:none;
   filter:drop-shadow(0 8px 6px rgba(0,0,0,.45));transform-origin:0 0;will-change:transform;backface-visibility:hidden}
-.gwrap{display:grid;transform-origin:center center;animation:pickup .13s ease-out}
+.gwrap{display:grid;transform-origin:center center;animation:pickup .12s ease-out}
 @keyframes pickup{from{transform:scale(.5)}to{transform:scale(1)}}
 /* ---------- bottom banner ---------- */
 #banner{flex:none;width:100%;height:62px;display:none;align-items:center;justify-content:center;overflow:hidden;background:#fff}
@@ -96,9 +96,9 @@ body{
   opacity:0;transform:translate(-50%,-20px) scale(.8)}
 .laser{position:absolute;z-index:5;pointer-events:none;transform-origin:center;
   background:linear-gradient(90deg,transparent,var(--lc,#fff) 20%,var(--lc,#fff) 80%,transparent);
-  box-shadow:0 0 8px var(--lc),0 0 16px var(--lc);animation:laserH .5s ease-out forwards}
+  box-shadow:0 0 8px var(--lc),0 0 16px var(--lc);animation:laserH .14s ease-out forwards}
 .laser.v{background:linear-gradient(180deg,transparent,var(--lc,#fff) 20%,var(--lc,#fff) 80%,transparent);animation-name:laserV}
-.lframe{position:absolute;z-index:4;pointer-events:none;border:2px solid var(--lc);border-radius:4px;box-shadow:0 0 12px var(--lc),inset 0 0 10px var(--lc);animation:lf .6s ease-out forwards}
+.lframe{position:absolute;z-index:4;pointer-events:none;border:2px solid var(--lc);border-radius:4px;box-shadow:0 0 12px var(--lc),inset 0 0 10px var(--lc);animation:lf .14s ease-out forwards}
 @keyframes lf{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
 @keyframes laserH{0%{transform:scaleX(0);opacity:1}35%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
 @keyframes laserV{0%{transform:scaleY(0);opacity:1}35%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
@@ -312,7 +312,7 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 // Production build: runtime errors are kept out of the player UI.
 /* ===== Tunable scoring and animation timings ===== */
 const SCORE={perCell:2,earlyLevels:[0,250,700,1400,2400,4000],stepAfter5:2000,stepAfter10:1100};
-const TIMING={clearDelay:300,blast:300,dropGlide:63,snapBack:154,popup:750,introRowStart:105,introRowStep:60,introBurstDelay:300,introFinishDelay:1050,scoreCountUpMax:580};
+const TIMING={clearDelay:150,blast:140,dropGlide:130,snapBack:125,popup:480,introRowStart:85,introRowStep:45,introBurstDelay:180,introFinishDelay:650,scoreCountUpMax:300};
 document.documentElement.style.setProperty("--blast-duration",TIMING.blast+"ms");
 document.documentElement.style.setProperty("--popup-duration",TIMING.popup+"ms");
 function comboPoints(n){
@@ -960,6 +960,8 @@ const SHAPES=[
   // New 2x4 full rectangle; 3x3 full square is already in the pool above.
   S(["####","####"])
 ];
+// Weighted large-shape entries. IDs refer to the appended 3x3 and 2x4 shapes below.
+const BIG_SHAPE_IDS=[30,35];
 const $=id=>document.getElementById(id);
 const boardEl=$("board"),trayEl=$("tray"),ghostEl=$("ghost"),overEl=$("over"),reviveEl=$("revive"),bannerEl=$("banner"),homeBannerEl=$("homeBanner"),toastEl=$("toast"),topEl=$("top");
 const fx=$("fx"),ctx=fx.getContext("2d");
@@ -1099,6 +1101,12 @@ function makePiece(shape){
   return {shape,color,h,w,used:false};
 }
 function randPiece(){return makePiece(SHAPES[Math.floor(Math.random()*SHAPES.length)])}
+function randShapeId(){return Math.floor(Math.random()*SHAPES.length)}
+function shuffledTrayIds(first){
+  const ids=[first,randShapeId(),randShapeId()];
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  return ids;
+}
 // Precompute every legal top-left placement as row bitmasks; the board is only 8x8.
 const DEAL_FULL=(1<<N)-1;
 const DEAL_PLACEMENTS=SHAPES.map(shape=>{
@@ -1185,11 +1193,21 @@ function fallbackDealTray(){
 function newTray(){
   const masks=dealBoardMasks(grid),memo=new Map();
   let selected=null;
-  // Try at most 60 random triples; three copies of the same shape are rejected.
-  for(let attempt=0;attempt<60;attempt++){
-    const ids=[0,0,0].map(()=>Math.floor(Math.random()*SHAPES.length));
+  // About 25% of eligible tray rounds deliberately include a large 2x4 or 3x3.
+  // dealCanFinish verifies that all three pieces can still be placed in sequence.
+  if(Math.random()<0.25){
+    for(let attempt=0;attempt<120&&!selected;attempt++){
+      const bigId=BIG_SHAPE_IDS[Math.floor(Math.random()*BIG_SHAPE_IDS.length)];
+      const ids=shuffledTrayIds(bigId);
+      if(dealCanFinish(masks,ids,memo))selected=ids.map(id=>makePiece(SHAPES[id]));
+    }
+  }
+  // Normal selection for remaining rounds, with a safe fallback when the board
+  // has no playable continuation containing either large shape.
+  for(let attempt=0;attempt<100&&!selected;attempt++){
+    const ids=[randShapeId(),randShapeId(),randShapeId()];
     if(ids[0]===ids[1]&&ids[1]===ids[2])continue;
-    if(dealCanFinish(masks,ids,memo)){selected=ids.map(id=>makePiece(SHAPES[id]));break}
+    if(dealCanFinish(masks,ids,memo))selected=ids.map(id=>makePiece(SHAPES[id]));
   }
   pieces=selected||fallbackDealTray();
   renderTray();
@@ -1260,7 +1278,7 @@ function startDrag(e,i,el){
   ghostEl.appendChild(g);
   ghostEl.style.display="block";
   const gw=p.w*cell+(p.w-1)*gap,gh=p.h*cell+(p.h-1)*gap;
-  drag={i,p,el,touch,gw,gh,lift:touch?Math.max(55,Math.min(70,cell*1.5)):gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false,
+  drag={i,p,el,touch,gw,gh,lift:touch?75:gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false,
     br:boardEl.getBoundingClientRect(),bw:boardEl.clientLeft}; // board rect cached once -> no layout reads while moving
   el.classList.add("lifted");
   moveDrag(e.clientX,e.clientY);

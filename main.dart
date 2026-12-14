@@ -72,14 +72,50 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Future<void>? _unityInitFuture;
   Timer? _splashFallback;
   Timer? _unityBannerRetryTimer;
+  Timer? _internetCheckTimer;
   int _unityBannerRetryAttempt = 0;
+  bool _hasInternet = false;
+  bool _unityBannerLoaded = false;
   Key _unityBannerKey = UniqueKey();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _internetCheckTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+      unawaited(_checkInternetAccess());
+    });
+    unawaited(_checkInternetAccess());
     _loadGame();
+  }
+
+  Future<void> _checkInternetAccess() async {
+    bool online = false;
+    try {
+      final response = await http.get(
+        Uri.parse('https://www.google.com/generate_204'),
+        headers: const {'Cache-Control': 'no-cache'},
+      ).timeout(const Duration(seconds: 4));
+      online = response.statusCode == 204;
+    } catch (_) {
+      online = false;
+    }
+    if (!mounted || online == _hasInternet) return;
+    setState(() {
+      _hasInternet = online;
+      _unityBannerLoaded = false;
+      _unityBannerKey = UniqueKey();
+      if (!online) {
+        _unityBannerRetryTimer?.cancel();
+        _unityBannerRetryTimer = null;
+        _unityBannerRetryAttempt = 0;
+      }
+    });
+    if (online && _unityBannerEnabled && _unityReady) {
+      debugPrint('Internet restored; Unity banner will request again');
+    } else if (!online) {
+      debugPrint('Internet unavailable; hiding all banner space');
+    }
   }
 
   @override
@@ -160,6 +196,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         setState(() {
           _unityBannerKey = UniqueKey();
           _unityBannerEnabled = data['provider'] == 'unity' && data['bannerEnabled'] == true;
+          _unityBannerLoaded = false;
           _unityTestMode = data['testMode'] != false;
           final gameId = data['gameId']?.toString().trim() ?? '';
           _unityGameId = gameId.isNotEmpty ? gameId : unityGameId;
@@ -374,6 +411,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void dispose() {
     _splashFallback?.cancel();
     _unityBannerRetryTimer?.cancel();
+    _internetCheckTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     if (_webViewReady) {
       controller.runJavaScript(
@@ -547,73 +585,41 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 : Column(
                     children: [
                       Expanded(child: WebViewWidget(controller: controller)),
-                      if (_unityBannerEnabled)
-                        SizedBox(
-                          // Keep the 50px ad view and the diagnostic line in
-                          // separate vertical space; the old 50px parent clipped
-                          // the status text completely.
-                          height: 78,
-                          width: double.infinity,
-                          child: ColoredBox(
-                            color: Colors.white,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                SizedBox(
-                                  height: 50,
-                                  width: double.infinity,
-                                  child: _unityReady
-                                      ? UnityBannerAd(
-                                          key: _unityBannerKey,
-                                          placementId: _unityBannerPlacement,
-                                          onLoad: (id) {
-                                            debugPrint('Unity banner loaded: $id');
-                                            _unityBannerRetryTimer?.cancel();
-                                            _unityBannerRetryTimer = null;
-                                            _unityBannerRetryAttempt = 0;
-                                            if (mounted) {
-                                              setState(() => _unityBannerStatus = 'BANNER LOADED: $id');
-                                            }
-                                          },
-                                          onFailed: (id, error, message) {
-                                            final details = 'BANNER FAILED | placement=$id | error=$error | message=$message';
-                                            debugPrint(details);
-                                            if (mounted) {
-                                              setState(() => _unityBannerStatus = details);
-                                              _scheduleUnityBannerRetry();
-                                            }
-                                          },
-                                        )
-                                      : Center(
-                                          child: Text(
-                                            _unityBannerStatus,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            textAlign: TextAlign.center,
-                                            style: const TextStyle(color: Colors.black, fontSize: 10),
-                                          ),
-                                        ),
-                                ),
-                                SizedBox(
-                                  height: 28,
-                                  width: double.infinity,
-                                  child: ColoredBox(
-                                    color: Color(0xFFF2F2F2),
-                                    child: Center(
-                                      child: Text(
-                                        _unityBannerStatus,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: Colors.black,
-                                          fontSize: 9,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                      if (_unityBannerEnabled && _hasInternet && _unityReady)
+                        Visibility(
+                          // Keep the SDK view alive while requesting, but reserve
+                          // absolutely no layout space until an ad is actually loaded.
+                          visible: _unityBannerLoaded,
+                          maintainState: true,
+                          child: SizedBox(
+                            height: 50,
+                            width: double.infinity,
+                            child: UnityBannerAd(
+                              key: _unityBannerKey,
+                              placementId: _unityBannerPlacement,
+                              onLoad: (id) {
+                                debugPrint('Unity banner loaded: $id');
+                                _unityBannerRetryTimer?.cancel();
+                                _unityBannerRetryTimer = null;
+                                _unityBannerRetryAttempt = 0;
+                                if (mounted && _hasInternet) {
+                                  setState(() {
+                                    _unityBannerLoaded = true;
+                                    _unityBannerStatus = 'BANNER LOADED: $id';
+                                  });
+                                }
+                              },
+                              onFailed: (id, error, message) {
+                                final details = 'BANNER FAILED | placement=$id | error=$error | message=$message';
+                                debugPrint(details);
+                                if (mounted) {
+                                  setState(() {
+                                    _unityBannerLoaded = false;
+                                    _unityBannerStatus = details;
+                                  });
+                                  _scheduleUnityBannerRetry();
+                                }
+                              },
                             ),
                           ),
                         ),

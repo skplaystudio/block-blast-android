@@ -147,15 +147,19 @@ body{
 #splash{position:fixed;inset:0;z-index:999999;display:flex;visibility:visible;flex-direction:column;align-items:center;justify-content:center;
   background:radial-gradient(circle at 50% 38%,#3f68d6 0%,#2b49a8 55%,#1f3585 100%);transition:opacity .45s}
 html.bb-intro #app,html.bb-intro #homeScreen{visibility:hidden!important}#splash.show{display:flex}#splash.fade{opacity:0;pointer-events:none}
+#splash .splash-brand{padding:12px 18px;color:#ffe08a;font-size:clamp(17px,4.8vw,22px);font-weight:1000;letter-spacing:3px;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.28)}
+#splash .splash-loading{display:none;flex-direction:column;align-items:center;justify-content:center}
+#splash.loading .splash-brand{display:none}
+#splash.loading .splash-loading{display:flex}
 #splash .crownS{width:92px;height:74px;animation:bob 1.6s ease-in-out infinite}
 #splash .crownS svg{width:100%;height:100%;display:block}
 @keyframes bob{50%{transform:translateY(-6px)}}
 .logo{margin-top:6px;font-size:clamp(34px,10.5vw,52px);font-weight:900;line-height:.98;letter-spacing:1px;text-align:center;text-shadow:0 5px 0 rgba(0,0,0,.28);white-space:nowrap}
 .logo span{display:inline-block}
-.sub{margin-top:10px;padding:4px 18px;font-size:17px;font-weight:900;letter-spacing:3px;color:#ffe08a;background:rgba(0,0,0,.22);border-radius:999px}
-.loader{margin-top:46px;display:grid;grid-template-columns:repeat(3,22px);grid-template-rows:repeat(2,22px);gap:3px}
+.loader{margin-top:34px;display:grid;grid-template-columns:repeat(3,22px);grid-template-rows:repeat(2,22px);gap:3px}
 .loader i{background:#f7c92c;border-style:solid;border-width:3px;border-color:#ffe27a #c8960f #c8960f #ffe27a;animation:ld 1.2s infinite both}
-.loader i:nth-child(1){animation-delay:0s}.loader i:nth-child(2){animation-delay:.15s}.loader i:nth-child(3){animation-delay:.3s}.loader i:nth-child(4){animation-delay:.45s;grid-column:2}
+.loader i:nth-child(1){animation-delay:0s}.loader i:nth-child(2){animation-delay:.15s}.loader i:nth-child(3){animation-delay:.3s}.loader i:nth-child(4){animation-delay:.45s}.loader i:nth-child(5){animation-delay:.6s}.loader i:nth-child(6){animation-delay:.75s}
+.loading-label{margin-top:20px;color:#fff;font-size:13px;font-weight:900;letter-spacing:3px;opacity:.9}
 @keyframes ld{0%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
 #hand{position:fixed;left:0;top:0;width:44px;height:58px;z-index:70;pointer-events:none;display:none;margin:0 0 0 -22px;filter:drop-shadow(0 4px 3px rgba(0,0,0,.4))}
 #hand svg{width:100%;height:100%;display:block}
@@ -274,11 +278,13 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 
 <div id="hand"></div>
 <div id="splash" class="show">
-  <div class="crownS" data-crown></div>
-  <div class="logo"><div><span style="color:#ff5a5a">S</span><span style="color:#ffb400">U</span><span style="color:#4cd964">P</span><span style="color:#35c8ff">E</span><span style="color:#c58bff">R</span></div><div><span style="color:#c58bff">B</span><span style="color:#35c8ff">L</span><span style="color:#4cd964">O</span><span style="color:#ffb400">C</span><span style="color:#ff5a5a">K</span><span style="color:#ffb400"> </span><span style="color:#4cd964">B</span><span style="color:#35c8ff">L</span><span style="color:#c58bff">A</span><span style="color:#ffb400">S</span><span style="color:#ff5a5a">T</span></div></div>
-  <div class="sub">PRESENTS BY SK PLAY STUDIO</div>
-  <div class="loader"><i></i><i></i><i></i><i></i></div>
-  <div id="tap">TAP TO START</div>
+  <div id="splashBrand" class="splash-brand">PRESENTS BY SK PLAY STUDIO</div>
+  <div id="splashLoading" class="splash-loading">
+    <div class="crownS" data-crown></div>
+    <div class="logo"><div><span style="color:#ff5a5a">S</span><span style="color:#ffb400">U</span><span style="color:#4cd964">P</span><span style="color:#35c8ff">E</span><span style="color:#c58bff">R</span></div><div><span style="color:#c58bff">B</span><span style="color:#35c8ff">L</span><span style="color:#4cd964">O</span><span style="color:#ffb400">C</span><span style="color:#ff5a5a">K</span><span style="color:#ffb400"> </span><span style="color:#4cd964">B</span><span style="color:#35c8ff">L</span><span style="color:#c58bff">A</span><span style="color:#ffb400">S</span><span style="color:#ff5a5a">T</span></div></div>
+    <div class="loader"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="loading-label">LOADING GAME...</div>
+  </div>
 </div>
 
 <div id="revive"><div class="card">
@@ -947,7 +953,10 @@ const SHAPES=[
   S(["###","#..","#.."]),S(["###","..#","..#"]),S(["#..","#..","###"]),S(["..#","..#","###"]),
   S(["###",".#."]),S([".#.","###"]),S(["#.","##","#."]),S([".#","##",".#"]),
   S(["##",".##"]),S([".##","##."]),S([".#","##","#."]),S(["#.","##",".#"]),
-  S(["##","#."]),S(["##",".#"]),S(["#.","##"]),S([".#","##"])
+  S(["##","#."]),S(["##",".#"]),S(["#.","##"]),S([".#","##"]),
+  // Appended so saved-game shape indexes remain compatible.
+  S(["###","###","###"]),S(["###","###"]),S(["##","##","##"]),
+  S(["#####"]),S(["#","#","#","#","#"])
 ];
 const $=id=>document.getElementById(id);
 const boardEl=$("board"),trayEl=$("tray"),ghostEl=$("ghost"),overEl=$("over"),reviveEl=$("revive"),bannerEl=$("banner"),homeBannerEl=$("homeBanner"),toastEl=$("toast"),topEl=$("top");
@@ -1249,7 +1258,7 @@ function startDrag(e,i,el){
   ghostEl.appendChild(g);
   ghostEl.style.display="block";
   const gw=p.w*cell+(p.w-1)*gap,gh=p.h*cell+(p.h-1)*gap;
-  drag={i,p,el,touch,gw,gh,lift:touch?Math.max(70,gh/2+50):gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false,
+  drag={i,p,el,touch,gw,gh,lift:touch?Math.max(55,Math.min(70,cell*1.5)):gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false,
     br:boardEl.getBoundingClientRect(),bw:boardEl.clientLeft}; // board rect cached once -> no layout reads while moving
   el.classList.add("lifted");
   moveDrag(e.clientX,e.clientY);
@@ -1714,11 +1723,12 @@ function boot(){
  const scoreEl=$("score"),bestEl=$("best");if(scoreEl)scoreEl.textContent="0";if(bestEl)bestEl.textContent=best;
  paintBoard();newTray();
  // WebView onPageFinished calls this; the 3-second Dart timer is an independent fallback.
- let splashHidden=false;
+ let splashHidden=false,splashStageTimer=0;
  const resumeAfterAd=(()=>{try{return localStorage.getItem("bb_resume_after_ad")==="1"}catch(e){return false}})();
  try{localStorage.removeItem("bb_resume_after_ad")}catch(e){}
  window.bbHideSplash=function(){
   if(splashHidden)return;splashHidden=true;
+  clearTimeout(splashStageTimer);
   const sp=$("splash");if(sp){sp.classList.add("fade");setTimeout(()=>{if(sp.parentNode)sp.remove()},500)}
   if(resumeAfterAd&&saved){
     document.documentElement.classList.remove("bb-intro");
@@ -1734,19 +1744,21 @@ function boot(){
  window.bbPageLoaded=function(){
   if(splashHidden||splashTimerStarted)return;
   splashTimerStarted=true;
-  // Ask the Android host to preload the startup interstitial while this
-  // branded splash remains visible. Native code always has a bounded fallback.
-  try{
-   if(window.PostScoreAdChannel&&typeof window.PostScoreAdChannel.postMessage==="function"){
-    window.PostScoreAdChannel.postMessage(JSON.stringify({type:"startupSplashReady"}));
-   }else{
-    // Web preview without the Android bridge: retain the branded splash briefly.
+  // First show the SK Play Studio brand, then the animated game loading screen.
+  // The existing Android startup-ad bridge and its fallback remain unchanged.
+  splashStageTimer=setTimeout(()=>{
+   if(splashHidden)return;
+   const sp=$("splash");if(sp)sp.classList.add("loading");
+   try{
+    if(window.PostScoreAdChannel&&typeof window.PostScoreAdChannel.postMessage==="function"){
+     window.PostScoreAdChannel.postMessage(JSON.stringify({type:"startupSplashReady"}));
+    }else{
+     setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},45000);
+    }
+   }catch(e){
     setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},45000);
    }
-  }catch(e){
-   // Do not bypass the native ad gate with a short local timer.
-   setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},45000);
-  }
+  },1100);
  };
  window.bbPageLoaded();
 }

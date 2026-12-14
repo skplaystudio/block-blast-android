@@ -508,6 +508,31 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
   .home-actions{bottom:5px;gap:5px}
 }
 
+
+/* Home subtitle and centered action stack refinement */
+.home-brand{
+  top:clamp(146px,23vh,184px)!important;
+  color:#d9f2ff!important;
+  font-weight:900!important;
+  text-shadow:0 2px 0 rgba(0,0,0,.32),0 0 8px rgba(90,190,255,.22);
+  letter-spacing:clamp(1px,.55vw,2px)!important;
+  font-size:clamp(11px,3.2vw,15px)!important;
+}
+.home-actions{
+  top:52%!important;bottom:auto!important;
+  transform:translate(-50%,-50%)!important;
+  margin:0!important;
+  gap:clamp(8px,1.4vh,12px)!important;
+}
+@media(max-height:650px){
+  .home-brand{top:clamp(112px,22vh,138px)!important}
+  .home-actions{top:55%!important}
+}
+@media(max-height:560px){
+  .home-brand{top:clamp(94px,20vh,112px)!important}
+  .home-actions{top:57%!important}
+}
+
 </style>
 </head>
 <body>
@@ -523,7 +548,7 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
 </div>
 <div id="homeScreen" aria-label="Game Home Screen">
  <div class="home-top"><div class="home-best"><span data-crown></span><span>BEST <b id="homeBest">0</b></span></div><button id="homeGear" aria-label="Settings"><span data-gear></span></button></div>
- <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title"><div><span style="color:#ff5a5a">S</span><span style="color:#ffb400">U</span><span style="color:#4cd964">P</span><span style="color:#35c8ff">E</span><span style="color:#c58bff">R</span></div><div><span style="color:#c58bff">B</span><span style="color:#35c8ff">L</span><span style="color:#4cd964">O</span><span style="color:#ffb400">C</span><span style="color:#ff5a5a">K</span><span style="color:#ffb400"> </span><span style="color:#4cd964">B</span><span style="color:#35c8ff">L</span><span style="color:#c58bff">A</span><span style="color:#ffb400">S</span><span style="color:#ff5a5a">T</span></div></div><div class="home-brand">PRESENTS BY SK PLAY STUDIO</div>
+ <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title"><div><span style="color:#ff5a5a">S</span><span style="color:#ffb400">U</span><span style="color:#4cd964">P</span><span style="color:#35c8ff">E</span><span style="color:#c58bff">R</span></div><div><span style="color:#c58bff">B</span><span style="color:#35c8ff">L</span><span style="color:#4cd964">O</span><span style="color:#ffb400">C</span><span style="color:#ff5a5a">K</span><span style="color:#ffb400"> </span><span style="color:#4cd964">B</span><span style="color:#35c8ff">L</span><span style="color:#c58bff">A</span><span style="color:#ffb400">S</span><span style="color:#ff5a5a">T</span></div></div><div class="home-brand">ADVENTURE MASTER</div>
  <div class="home-actions"><button class="home-action" id="homePlay">▶ &nbsp; PLAY</button><button class="home-action secondary" id="homeContinue" style="display:none">↻ &nbsp; CONTINUE</button><button class="home-action secondary" id="homeMoreGames">🎮 &nbsp; MORE GAMES <span class="app-count" id="homeMoreGamesCount">0</span></button></div></div>
  <div id="homePromoWrap"><div id="homePromoHeading">OUR APPS</div><div id="homePromoList" aria-label="Promoted apps"></div></div>
  <div id="homeBanner" aria-label="Advertisement"></div>

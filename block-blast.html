@@ -956,7 +956,9 @@ const SHAPES=[
   S(["##","#."]),S(["##",".#"]),S(["#.","##"]),S([".#","##"]),
   // Appended so saved-game shape indexes remain compatible.
   S(["###","###","###"]),S(["###","###"]),S(["##","##","##"]),
-  S(["#####"]),S(["#","#","#","#","#"])
+  S(["#####"]),S(["#","#","#","#","#"]),
+  // New 2x4 full rectangle; 3x3 full square is already in the pool above.
+  S(["####","####"])
 ];
 const $=id=>document.getElementById(id);
 const boardEl=$("board"),trayEl=$("tray"),ghostEl=$("ghost"),overEl=$("over"),reviveEl=$("revive"),bannerEl=$("banner"),homeBannerEl=$("homeBanner"),toastEl=$("toast"),topEl=$("top");

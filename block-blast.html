@@ -312,7 +312,7 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 // Production build: runtime errors are kept out of the player UI.
 /* ===== Tunable scoring and animation timings ===== */
 const SCORE={perCell:2,earlyLevels:[0,250,700,1400,2400,4000],stepAfter5:2000,stepAfter10:1100};
-const TIMING={clearDelay:150,blast:140,dropGlide:130,snapBack:125,popup:480,introRowStart:85,introRowStep:45,introBurstDelay:180,introFinishDelay:650,scoreCountUpMax:300};
+const TIMING={clearDelay:150,blast:140,dropGlide:90,snapBack:100,popup:480,introRowStart:85,introRowStep:45,introBurstDelay:180,introFinishDelay:650,scoreCountUpMax:300};
 document.documentElement.style.setProperty("--blast-duration",TIMING.blast+"ms");
 document.documentElement.style.setProperty("--popup-duration",TIMING.popup+"ms");
 function comboPoints(n){

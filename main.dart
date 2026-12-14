@@ -220,7 +220,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         // Wait for the remote ad configuration before deciding whether to
         // reveal Home. The previous 10-second timer could expire while the
         // Firestore config was still loading, skipping the startup ad entirely.
-        _startupSplashTimeout = Timer(const Duration(seconds: 25), () {
+        _startupSplashTimeout = Timer(const Duration(seconds: 45), () {
           debugPrint('Startup splash safety timeout; opening home');
           unawaited(_finishStartupSplash());
         });
@@ -341,7 +341,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _startupSplashFlowStarted = true;
     _startupInterstitialAttempted = true;
     try {
-      await _ensureUnityInitialized().timeout(const Duration(seconds: 7));
+      await _ensureUnityInitialized().timeout(const Duration(seconds: 20));
       final loaded = Completer<bool>();
       await UnityAds.load(
         placementId: _unityInterstitialPlacement,

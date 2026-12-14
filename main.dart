@@ -210,7 +210,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         setState(() {
           _unityBannerKey = UniqueKey();
           _unityBannerEnabled = data['provider'] == 'unity' && data['bannerEnabled'] == true;
-          _unityStartupInterstitialEnabled = data['provider'] == 'unity' && data['interstitialEnabled'] == true;
+          _unityStartupInterstitialEnabled = data['unityVideoEnabled'] == true || (data['provider'] == 'unity' && data['interstitialEnabled'] == true);
           final interstitialPlacement = data['interstitialPlacement']?.toString().trim() ?? '';
           _unityInterstitialPlacement = interstitialPlacement.isNotEmpty ? interstitialPlacement : unityInterstitialPlacement;
           _unityBannerLoaded = false;
@@ -220,7 +220,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           final placement = data['bannerPlacement']?.toString().trim() ?? '';
           _unityBannerPlacement = placement.isNotEmpty ? placement : unityBannerPlacement;
         });
-        if (data['provider'] == 'unity') {
+        if (data['provider'] == 'unity' || data['unityVideoEnabled'] == true) {
           if (mounted) setState(() => _unityBannerStatus = _unityBannerEnabled ? 'Unity Ads initializing...' : 'Unity banner disabled by remote config');
           try {
             await _ensureUnityInitialized();

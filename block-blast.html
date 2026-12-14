@@ -855,7 +855,7 @@ function skApplyAds(a){
  if(a.max_revives!=null){const configuredMax=Number(a.max_revives);AD_CONFIG.maxRevives=Number.isFinite(configuredMax)&&configuredMax>=1?Math.max(1,Math.min(5,Math.floor(configuredMax))):3;}
  AD_CONFIG.bannerEnabled=a.banner_enabled===true&&network==="unity";
  AD_CONFIG.reviveEnabled=a.revive_enabled===true&&network!=="none";
- AD_CONFIG.interstitialEnabled=a.interstitial_enabled===true&&network!=="none";
+ AD_CONFIG.interstitialEnabled=a.unity_interstitial_enabled===true||(network==="unity"&&a.interstitial_enabled===true);
  if(window.PostScoreAdChannel&&typeof window.PostScoreAdChannel.postMessage==="function"){
   try{window.PostScoreAdChannel.postMessage(JSON.stringify({type:"adsConfig",provider:network,bannerEnabled:AD_CONFIG.bannerEnabled,bannerPlacement:AD_CONFIG.bannerPlacement,interstitialEnabled:AD_CONFIG.interstitialEnabled,unityVideoEnabled:AD_CONFIG.interstitialEnabled,interstitialPlacement:AD_CONFIG.interstitialPlacement,gameId:AD_CONFIG.unityGameId,testMode:AD_CONFIG.testMode}))}catch(e){}
  }
@@ -871,7 +871,7 @@ function bbApplyAdminContent(docs){
  const mergeStrings=(key,doc)=>{if(!doc||typeof doc!=="object")return;const prior=next[key]&&typeof next[key]==="object"?next[key]:{},valid={};Object.entries(doc).forEach(([name,value])=>{if(typeof value==="string")valid[name]=value.trim()});if(Object.keys(valid).length)next[key]={...prior,...valid}};
  mergeStrings("contact",get("contact"));mergeStrings("share",get("share"));bbMergeContactSocialLinks(next.contact);
  const visibility=get("visibility");if(visibility&&typeof visibility==="object"){const valid={};Object.entries(visibility).forEach(([key,value])=>{if(typeof value==="boolean")valid[key]=value});if(Object.keys(valid).length)next.visibility={...(next.visibility||{}),...valid}}
- const ads=get("ads");if(ads&&typeof ads==="object"){const valid={};["network","adsterra_banner_enabled","banner_enabled","banner_html","revive_enabled","revive_url","interstitial_enabled","interstitial_url","max_revives","revive_fallback_ms","unity_game_id","unity_rewarded_placement","unity_interstitial_placement","unity_banner_placement","unity_test_mode"].forEach(key=>{if(ads[key]!==undefined)valid[key]=ads[key]});if(Object.keys(valid).length)next.ads_config={...(next.ads_config||{}),...valid}}
+ const ads=get("ads");if(ads&&typeof ads==="object"){const valid={};["network","adsterra_banner_enabled","banner_enabled","banner_html","revive_enabled","revive_url","interstitial_enabled","interstitial_url","unity_interstitial_enabled","max_revives","revive_fallback_ms","unity_game_id","unity_rewarded_placement","unity_interstitial_placement","unity_banner_placement","unity_test_mode"].forEach(key=>{if(ads[key]!==undefined)valid[key]=ads[key]});if(Object.keys(valid).length)next.ads_config={...(next.ads_config||{}),...valid}}
  SK_CONFIG=next;if(next.ads_config)skApplyAds(next.ads_config);skRenderConfig();
 }
 async function loadAdminContent(){

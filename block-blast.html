@@ -331,7 +331,7 @@ const AD_CONFIG={
   rewardedPlacement:"BP_Rewarded_Android",
   interstitialPlacement:"BP_Interstitial_Android",
   bannerPlacement:"BP_Banner_Android",
-  testMode:true,
+  testMode:false,
   bannerEnabled:false,
   adsterraBannerEnabled:false,
   reviveEnabled:false,
@@ -851,7 +851,7 @@ function skApplyAds(a){
  AD_CONFIG.rewardedPlacement=String(a.unity_rewarded_placement||a.rewardedPlacement||"BP_Rewarded_Android");
  AD_CONFIG.interstitialPlacement=String(a.unity_interstitial_placement||a.interstitialPlacement||"BP_Interstitial_Android");
  AD_CONFIG.bannerPlacement=String(a.unity_banner_placement||a.bannerPlacement||"BP_Banner_Android");
- AD_CONFIG.testMode=a.unity_test_mode!==false;
+ AD_CONFIG.testMode=a.unity_test_mode===true;
  if(a.max_revives!=null){const configuredMax=Number(a.max_revives);AD_CONFIG.maxRevives=Number.isFinite(configuredMax)&&configuredMax>=1?Math.max(1,Math.min(5,Math.floor(configuredMax))):3;}
  AD_CONFIG.bannerEnabled=a.banner_enabled===true&&network==="unity";
  AD_CONFIG.reviveEnabled=a.revive_enabled===true&&network!=="none";

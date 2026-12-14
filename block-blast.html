@@ -64,14 +64,14 @@ body{
 /* ---------- tray ---------- */
 #tray{flex:none;width:100%;max-width:560px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:auto 0 auto;padding:0 6px}
 .slot{display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;min-width:0}
-.piece{display:grid;touch-action:none;cursor:grab;transition:opacity .14s}
+.piece{display:grid;touch-action:none;cursor:grab;transition:opacity .08s}
 .piece.used{visibility:hidden}
 .piece.lifted{opacity:.25}
 .piece.dim{opacity:.4;filter:grayscale(.6)}
 #ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50;display:none;
   filter:drop-shadow(0 8px 6px rgba(0,0,0,.45));transform-origin:0 0;will-change:transform;backface-visibility:hidden}
-.gwrap{display:grid;transform-origin:center center;animation:pickup .12s ease-out}
-@keyframes pickup{from{transform:scale(.5)}to{transform:scale(1)}}
+.gwrap{display:grid;transform-origin:center center;animation:pickup .07s ease-out}
+@keyframes pickup{from{transform:scale(.78)}to{transform:scale(1)}}
 /* ---------- bottom banner ---------- */
 #banner{flex:none;width:100%;height:62px;display:none;align-items:center;justify-content:center;overflow:hidden;background:#fff}
 #banner.show{display:flex}
@@ -622,7 +622,7 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
 // Production build: runtime errors are kept out of the player UI.
 /* ===== Tunable scoring and animation timings ===== */
 const SCORE={perCell:1,lineBase:[0,10,25,45,70],comboStep:5};
-const TIMING={clearDelay:85,blast:155,dropGlide:72,snapBack:65,popup:300,introRowStart:52,introRowStep:28,introBurstDelay:105,introFinishDelay:420,scoreCountUpMax:180};
+const TIMING={clearDelay:65,blast:125,dropGlide:54,snapBack:50,popup:260,introRowStart:52,introRowStep:28,introBurstDelay:105,introFinishDelay:420,scoreCountUpMax:180};
 document.documentElement.style.setProperty("--blast-duration",TIMING.blast+"ms");
 document.documentElement.style.setProperty("--popup-duration",TIMING.popup+"ms");
 function comboPoints(n){
@@ -1583,7 +1583,7 @@ function startDrag(e,i,el){
   ghostEl.appendChild(g);
   ghostEl.style.display="block";
   const gw=p.w*cell+(p.w-1)*gap,gh=p.h*cell+(p.h-1)*gap;
-  drag={i,p,el,touch,gw,gh,lift:touch?90:gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false,
+  drag={i,p,el,touch,gw,gh,lift:touch?125:gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false,
     br:boardEl.getBoundingClientRect(),bw:boardEl.clientLeft}; // board rect cached once -> no layout reads while moving
   el.classList.add("lifted");
   moveDrag(e.clientX,e.clientY);

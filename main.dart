@@ -76,6 +76,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Timer? _startupInterstitialTimer;
   Timer? _startupSplashTimeout;
   bool _startupSplashRequested = false;
+  bool _adsConfigReceived = false;
   bool _startupSplashFlowStarted = false;
   int _unityBannerRetryAttempt = 0;
   bool _hasInternet = false;
@@ -216,17 +217,23 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       if (type == 'startupSplashReady') {
         _startupSplashRequested = true;
         _startupSplashTimeout?.cancel();
-        _startupSplashTimeout = Timer(const Duration(seconds: 10), () {
-          debugPrint('Startup splash ad flow timed out; opening home');
+        // Wait for the remote ad configuration before deciding whether to
+        // reveal Home. The previous 10-second timer could expire while the
+        // Firestore config was still loading, skipping the startup ad entirely.
+        _startupSplashTimeout = Timer(const Duration(seconds: 25), () {
+          debugPrint('Startup splash safety timeout; opening home');
           unawaited(_finishStartupSplash());
         });
-        if (_unityReady && _unityStartupInterstitialEnabled) {
-          unawaited(_runStartupSplashAdFlow());
-        } else if (_unityReady && !_unityStartupInterstitialEnabled) {
-          unawaited(_finishStartupSplash());
+        if (_adsConfigReceived) {
+          if (_unityStartupInterstitialEnabled) {
+            if (_unityReady) unawaited(_runStartupSplashAdFlow());
+          } else {
+            unawaited(_finishStartupSplash());
+          }
         }
       } else if (type == 'adsConfig') {
         if (!mounted) return;
+        _adsConfigReceived = true;
         _unityBannerRetryTimer?.cancel();
         _unityBannerRetryTimer = null;
         _unityBannerRetryAttempt = 0;
@@ -237,7 +244,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           final interstitialPlacement = data['interstitialPlacement']?.toString().trim() ?? '';
           _unityInterstitialPlacement = interstitialPlacement.isNotEmpty ? interstitialPlacement : unityInterstitialPlacement;
           _unityBannerLoaded = false;
-          _unityTestMode = data['testMode'] != false;
+          _unityTestMode = data['testMode'] == true;
           final gameId = data['gameId']?.toString().trim() ?? '';
           _unityGameId = gameId.isNotEmpty ? gameId : unityGameId;
           final placement = data['bannerPlacement']?.toString().trim() ?? '';
@@ -257,6 +264,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             rethrow;
           }
         } else if (_startupSplashRequested) {
+          // Ads are disabled by remote config; Home can now safely open.
           unawaited(_finishStartupSplash());
         }
       } else if (type == 'showRewarded' || type == 'showInterstitial') {

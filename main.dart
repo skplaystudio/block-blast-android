@@ -356,6 +356,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       );
       if (!hasAd || !mounted) return;
 
+      // The short preload timeout has served its purpose. Let the full-screen
+      // creative finish naturally; a separate close watchdog handles SDK stalls.
+      _startupSplashTimeout?.cancel();
+      _startupSplashTimeout = null;
       final closed = Completer<void>();
       await UnityAds.showVideoAd(
         placementId: _unityInterstitialPlacement,

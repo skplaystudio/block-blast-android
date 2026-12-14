@@ -33,7 +33,8 @@ Future<void> _initializeOptionalAppServices() async {
 
   try {
     await NotificationService.initialize();
-    await NotificationService.cancelDailyReminders();
+    // Schedule daily alarms at startup; they survive Recents swipe-away.
+    await NotificationService.scheduleDailyReminders();
   } catch (error) {
     debugPrint('Optional notification setup failed; game will continue: $error');
   }
@@ -83,25 +84,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // A returning player must never receive a scheduled game reminder.
+    // Never cancel reminders on resume or rely on pause to schedule them.
     if (state == AppLifecycleState.resumed) {
-      unawaited(
-        NotificationService.cancelDailyReminders().catchError((error) {
-          debugPrint('Daily notification cancel failed: $error');
-        }),
-      );
       if (_unityBannerEnabled && _unityReady && _unityBannerStatus.startsWith('BANNER FAILED')) {
         _scheduleUnityBannerRetry();
       }
-    }
-
-    // Schedule the fixed daily reminders only while the game is in background.
-    if (state == AppLifecycleState.paused) {
-      unawaited(
-        NotificationService.scheduleDailyReminders().catchError((error) {
-          debugPrint('Daily notification schedule failed: $error');
-        }),
-      );
     }
 
     if (!_webViewReady) return;

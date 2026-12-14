@@ -1731,9 +1731,22 @@ function boot(){
   }
  };
  let splashTimerStarted=false;
- window.bbPageLoaded=function(){if(splashHidden||splashTimerStarted)return;splashTimerStarted=true;setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},2000)};
+ window.bbPageLoaded=function(){
+  if(splashHidden||splashTimerStarted)return;
+  splashTimerStarted=true;
+  // Ask the Android host to preload the startup interstitial while this
+  // branded splash remains visible. Native code always has a bounded fallback.
+  try{
+   if(window.PostScoreAdChannel&&typeof window.PostScoreAdChannel.postMessage==="function"){
+    window.PostScoreAdChannel.postMessage(JSON.stringify({type:"startupSplashReady"}));
+   }else{
+    setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},10000);
+   }
+  }catch(e){
+   setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},10000);
+  }
+ };
  window.bbPageLoaded();
- setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},3000);
 }
 window.addEventListener("pagehide",()=>save());
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
@@ -2069,6 +2082,6 @@ setTimeout(function(){
  setTimeout(function(){if(splash.parentNode)splash.remove()},500);
  document.documentElement.classList.remove("bb-intro");
  document.body.classList.add("home");
-},3000);
+},12000);
 </body>
 </html>

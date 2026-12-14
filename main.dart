@@ -74,6 +74,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Timer? _unityBannerRetryTimer;
   Timer? _internetCheckTimer;
   Timer? _startupInterstitialTimer;
+  Timer? _startupSplashTimeout;
+  bool _startupSplashRequested = false;
+  bool _startupSplashFlowStarted = false;
   int _unityBannerRetryAttempt = 0;
   bool _hasInternet = false;
   bool _unityBannerLoaded = false;
@@ -212,7 +215,19 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       final data = jsonDecode(raw);
       if (data is! Map) return;
       final type = data['type']?.toString();
-      if (type == 'adsConfig') {
+      if (type == 'startupSplashReady') {
+        _startupSplashRequested = true;
+        _startupSplashTimeout?.cancel();
+        _startupSplashTimeout = Timer(const Duration(seconds: 10), () {
+          debugPrint('Startup splash ad flow timed out; opening home');
+          unawaited(_finishStartupSplash());
+        });
+        if (_unityReady && _unityStartupInterstitialEnabled) {
+          unawaited(_runStartupSplashAdFlow());
+        } else if (_unityReady && !_unityStartupInterstitialEnabled) {
+          unawaited(_finishStartupSplash());
+        }
+      } else if (type == 'adsConfig') {
         if (!mounted) return;
         _unityBannerRetryTimer?.cancel();
         _unityBannerRetryTimer = null;
@@ -235,11 +250,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           try {
             await _ensureUnityInitialized();
             if (mounted) setState(() => _unityBannerStatus = 'Unity initialized; requesting banner...');
-            unawaited(_maybeShowStartupInterstitial());
+            if (_startupSplashRequested) {
+              unawaited(_runStartupSplashAdFlow());
+            } else {
+              unawaited(_maybeShowStartupInterstitial());
+            }
           } catch (error) {
             if (mounted) setState(() => _unityBannerStatus = 'Unity init failed: $error');
+            if (_startupSplashRequested) unawaited(_finishStartupSplash());
             rethrow;
           }
+        } else if (_startupSplashRequested) {
+          unawaited(_finishStartupSplash());
         }
       } else if (type == 'showRewarded' || type == 'showInterstitial') {
         final rewarded = type == 'showRewarded';
@@ -303,6 +325,76 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         _unityBannerStatus = 'Unity banner retrying...';
       });
     });
+  }
+
+  Future<void> _runStartupSplashAdFlow() async {
+    if (!mounted ||
+        !_startupSplashRequested ||
+        _startupSplashFlowStarted ||
+        !_unityStartupInterstitialEnabled) {
+      return;
+    }
+    _startupSplashFlowStarted = true;
+    _startupInterstitialAttempted = true;
+    try {
+      await _ensureUnityInitialized().timeout(const Duration(seconds: 7));
+      final loaded = Completer<bool>();
+      await UnityAds.load(
+        placementId: _unityInterstitialPlacement,
+        onComplete: (id) {
+          debugPrint('Startup splash interstitial preloaded: $id');
+          if (!loaded.isCompleted) loaded.complete(true);
+        },
+        onFailed: (id, error, message) {
+          debugPrint('Startup splash interstitial load failed ($id): $error $message');
+          if (!loaded.isCompleted) loaded.complete(false);
+        },
+      );
+      final hasAd = await loaded.future.timeout(
+        const Duration(seconds: 7),
+        onTimeout: () => false,
+      );
+      if (!hasAd || !mounted) return;
+
+      final closed = Completer<void>();
+      await UnityAds.showVideoAd(
+        placementId: _unityInterstitialPlacement,
+        onComplete: (id) {
+          debugPrint('Startup splash interstitial closed: $id');
+          if (!closed.isCompleted) closed.complete();
+        },
+        onSkipped: (id) {
+          debugPrint('Startup splash interstitial skipped: $id');
+          if (!closed.isCompleted) closed.complete();
+        },
+        onFailed: (id, error, message) {
+          debugPrint('Startup splash interstitial show failed ($id): $error $message');
+          if (!closed.isCompleted) closed.complete();
+        },
+      );
+      await closed.future.timeout(
+        const Duration(seconds: 60),
+        onTimeout: () => debugPrint('Startup splash interstitial close timeout'),
+      );
+    } catch (error) {
+      debugPrint('Startup splash ad flow failed; continuing to home: $error');
+    } finally {
+      await _finishStartupSplash();
+    }
+  }
+
+  Future<void> _finishStartupSplash() async {
+    _startupSplashTimeout?.cancel();
+    _startupSplashTimeout = null;
+    if (!_startupSplashRequested || !mounted) return;
+    _startupSplashRequested = false;
+    try {
+      await controller.runJavaScript(
+        'if (window.bbHideSplash) { window.bbHideSplash(); }',
+      );
+    } catch (error) {
+      debugPrint('Could not dismiss startup splash through bridge: $error');
+    }
   }
 
   Future<void> _maybeShowStartupInterstitial() async {
@@ -471,6 +563,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _unityBannerRetryTimer?.cancel();
     _internetCheckTimer?.cancel();
     _startupInterstitialTimer?.cancel();
+    _startupSplashTimeout?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     if (_webViewReady) {
       controller.runJavaScript(
@@ -545,9 +638,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               _loading = false;
               loadError = null;
             });
-            // Send installed package version; HTML controls its own local intro timer.
+            // HTML keeps the branded splash visible until the native ad gate responds.
             _sendAppInfo();
-            unawaited(_maybeShowStartupInterstitial());
           },
           onWebResourceError: _handleMainFrameError,
         ),

@@ -639,8 +639,10 @@ function movePoints(cellsInPiece,linesCleared,streak){
  return cells+base+comboPoints(streak);
 }
 function advanceCombo(streak,miss,linesCleared){
+ streak=Math.max(0,streak|0);miss=Math.max(0,miss|0);
  if(linesCleared>0)return {streak:streak+1,miss:0};
- return {streak:0,miss:0};
+ const nextMiss=miss+1;
+ return nextMiss>=3?{streak:0,miss:0}:{streak,miss:nextMiss};
 }
 function updateComboBadge(){
  const badge=$("comboBadge"),level=$("comboLevel");if(!badge||!level)return;
@@ -1697,9 +1699,6 @@ function dropIn(d){ // short glide into the target cells, then place immediately
       save();
     }
   },TIMING.dropGlide);
-}
-function onCancel(){
-  if(!drag)return;endDrag();const d=drag;drag=null;clearPreview();snapBack(d);
 }
 function snapBack(d){
   const r=d.el.getBoundingClientRect();

@@ -89,6 +89,8 @@ body{
 .pop .cn{display:inline-block;margin-left:8px;font-size:1.6em;color:#f7c04a;-webkit-text-stroke:5px #c4621b}
 .pop .cn.g{color:#b6ef4a;-webkit-text-stroke:5px #4b8a16}
 .pop.plus{color:#ffd24a;-webkit-text-stroke:4px #a85a00;font-weight:900}
+#comboBadge{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 88px);z-index:48;display:none;align-items:center;gap:7px;transform:translateX(-50%);padding:7px 15px;border:2px solid #ffe08a;border-radius:999px;background:linear-gradient(180deg,#ffcf4d,#ed8b20);box-shadow:0 3px 0 #9f4c12,0 5px 12px #0005;color:#fff;font-size:17px;font-weight:1000;white-space:nowrap;text-shadow:0 2px 0 #9b4d12;pointer-events:none}
+#comboBadge.show{display:flex}#comboBadge b{font-size:22px;color:#fff7b0}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.15)}
   100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
 #toast{position:fixed;left:50%;top:36%;z-index:60;pointer-events:none;padding:12px 28px;border-radius:999px;font-weight:900;font-size:24px;
@@ -543,6 +545,7 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
     <button id="gear" aria-label="Settings"><span data-gear></span><u></u></button>
   </div>
   <div id="board"></div>
+  <div id="comboBadge" aria-live="polite"><span>COMBO</span><b id="comboLevel">x2</b></div>
   <div id="tray"></div>
   <div id="banner"></div>
 </div>
@@ -637,8 +640,12 @@ function movePoints(cellsInPiece,linesCleared,streak){
 }
 function advanceCombo(streak,miss,linesCleared){
  if(linesCleared>0)return {streak:streak+1,miss:0};
- if(streak>0){miss++;if(miss>=3)return {streak:0,miss:0};}
- return {streak,miss};
+ return {streak:0,miss:0};
+}
+function updateComboBadge(){
+ const badge=$("comboBadge"),level=$("comboLevel");if(!badge||!level)return;
+ if(streak>1&&!over){level.textContent="x"+streak;badge.classList.add("show");}
+ else badge.classList.remove("show");
 }
 /* ===== AD CONFIG: paste your links / snippets here ===== */
 const AD_CONFIG={
@@ -1274,7 +1281,10 @@ const SHAPES=[
 // Resolve large-shape IDs from actual cell geometry, not fragile hard-coded indexes.
 const BIG_SHAPE_IDS=SHAPES.map((shape,index)=>({shape,index})).filter(({shape})=>{
   const h=Math.max(...shape.map(([r])=>r))+1,w=Math.max(...shape.map(([,c])=>c))+1;
-  return (h===3&&w===3&&shape.length===9)||(h===2&&w===4&&shape.length===8);
+  const straight=(h===1||w===1)&&shape.length>=3;
+  const largerForm=shape.length>=5&&(h>=3||w>=3);
+  const largeBlock=(h===3&&w===3&&shape.length===9)||(h===2&&w===4&&shape.length===8);
+  return straight||largerForm||largeBlock;
 }).map(item=>item.index);
 const $=id=>document.getElementById(id);
 const boardEl=$("board"),trayEl=$("tray"),ghostEl=$("ghost"),overEl=$("over"),reviveEl=$("revive"),bannerEl=$("banner"),homeBannerEl=$("homeBanner"),toastEl=$("toast"),topEl=$("top");
@@ -1334,7 +1344,7 @@ function updateScoreVisuals(value){
 function applySaved(d){ // call after start(false): put the saved game back exactly as it was
   grid=d.g.map(r=>r.map(i=>i<0?null:COLORS[i]));
   pieces=d.p.map(q=>{const p=makePiece(SHAPES[q.s]);p.color=COLORS[q.c];p.used=!!q.u;return p});
-  score=d.sc;shown=score;streak=d.st|0;miss=d.ms|0;
+  score=d.sc;shown=score;streak=d.st|0;miss=d.ms|0;updateComboBadge();
   revivesRemaining=Math.max(0,Math.min(AD_CONFIG.maxRevives,d.rr|0));revivesUsed=d.ru|0;
   $("score").textContent=score;updateScoreVisuals(score);
   if(score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
@@ -1500,7 +1510,7 @@ function newTray(){
   try{
     const masks=dealBoardMasks(grid),memo=new Map();
     // About 25% of eligible rounds deliberately include a large 2x4 or 3x3.
-    if(BIG_SHAPE_IDS.length&&Math.random()<0.25){
+    if(BIG_SHAPE_IDS.length&&Math.random()<0.42){
       for(let attempt=0;attempt<120&&!selected;attempt++){
         const bigId=BIG_SHAPE_IDS[Math.floor(Math.random()*BIG_SHAPE_IDS.length)];
         const ids=shuffledTrayIds(bigId);
@@ -1719,7 +1729,7 @@ function place(p,r0,c0){
   const lines=rows.length+cols.length;
   const g=gid,previousStreak=streak;
   const comboState=advanceCombo(streak,miss,lines);
-  streak=comboState.streak;miss=comboState.miss;
+  streak=comboState.streak;miss=comboState.miss;updateComboBadge();
   if(lines){
     const set=new Set();
     rows.forEach(r=>{for(let c=0;c<N;c++)set.add(r*N+c)});

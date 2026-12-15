@@ -100,6 +100,7 @@ assert.match(placeSource, /catch\(error\)\s*\{\s*try\{next\(\)\}/, "placement er
 // that handoff, consumes the piece, and next releases busy so another drop works.
 const dropHandoff = { busy: false, preview: true, used: false, cells: Array(8).fill(null), score: 0 };
 const simulateDrop = (state, col, shape=[0,1,2]) => {
+  state.used = false;                 // each tray drop is a fresh piece
   state.busy = true;                 // dropIn()
   state.preview = false;             // clearPreview() before place()
   if (state.used) return;

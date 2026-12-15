@@ -1583,43 +1583,39 @@ function finishSnap(){ // end any running snap-back animation right away
 function startDrag(e,i,el){
   if(busy||over||pieces[i].used||drag)return;
   e.preventDefault();
-  finishSnap();
-  sfx('pick');
-  const p=pieces[i];
-  const touch=e.pointerType!=="mouse";
+  finishSnap();sfx('pick');
+  const p=pieces[i],touch=e.pointerType!=="mouse";
   ghostEl.innerHTML="";
-  const g=pieceGrid(p,cell,"gc"); // built once per drag, never per frame
-  g.className="gwrap";g.style.gap=gap+"px";
-  ghostEl.appendChild(g);
+  const g=pieceGrid(p,cell,"gc");g.className="gwrap";g.style.gap=gap+"px";ghostEl.appendChild(g);
   ghostEl.style.display="block";
   const gw=p.w*cell+(p.w-1)*gap,gh=p.h*cell+(p.h-1)*gap;
-  drag={i,p,el,touch,gw,gh,lift:touch?125:gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false,
-    br:boardEl.getBoundingClientRect(),bw:boardEl.clientLeft}; // board rect cached once -> no layout reads while moving
+  drag={i,p,el,touch,gw,gh,lift:touch?125:gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false};
   el.classList.add("lifted");
+  try{trayEl.setPointerCapture(e.pointerId)}catch(_){}
   moveDrag(e.clientX,e.clientY);
-  window.addEventListener("pointermove",onMove,{passive:false});
-  window.addEventListener("pointerup",onUp);
-  window.addEventListener("pointercancel",onCancel);
+  window.addEventListener("pointermove",onMove,{passive:false,capture:true});
+  window.addEventListener("pointerup",onUp,{capture:true});
+  window.addEventListener("pointercancel",onCancel,{capture:true});
+  window.addEventListener("blur",cancelActiveDrag);
 }
 function onMove(e){
   if(!drag||e.pointerId!==drag.id)return;
   e.preventDefault();
-  // Update the lifted ghost and grid target immediately on each pointer event.
-  // The transform is GPU-composited; preview work only runs when the target cell changes.
-  mvX=e.clientX;mvY=e.clientY;
-  if(mvRaf){cancelAnimationFrame(mvRaf);mvRaf=0}
-  moveDrag(mvX,mvY);
+  moveDrag(e.clientX,e.clientY);
 }
-function flushMove(){mvRaf=0;if(drag)moveDrag(mvX,mvY)}
 function moveDrag(x,y){
-  const d=drag;
+  const d=drag;if(!d)return;
   const gl=x-d.gw/2,gt=y-d.lift-d.gh/2;
-  ghostEl.style.transform=`translate3d(${gl}px,${gt}px,0)`; // GPU-composited
-  const br=d.br,step=cell+gap;
-  const c=Math.round((gl-br.left-d.bw-pad)/step),r=Math.round((gt-br.top-d.bw-pad)/step);
-  if(r!==d.cr||c!==d.cc){d.cr=r;d.cc=c;showPreview()} // preview only recomputed when the target cell changes
+  ghostEl.style.transform=`translate3d(${gl}px,${gt}px,0)`;
+  // Map the lifted ghost's top-left against the live rendered cell rectangles.
+  // This avoids stale board offsets and mismatches between CSS pixels and grid sizing.
+  const first=cells[0]?.getBoundingClientRect(),second=cells[1]?.getBoundingClientRect(),below=cells[N]?.getBoundingClientRect();
+  if(!first||!second||!below){d.valid=false;clearPreview();return}
+  const sx=second.left-first.left,sy=below.top-first.top;
+  if(!(sx>0&&sy>0)){d.valid=false;clearPreview();return}
+  const c=Math.round((gl-first.left)/sx),r=Math.round((gt-first.top)/sy);
+  if(r!==d.cr||c!==d.cc){d.cr=r;d.cc=c;showPreview()}
 }
-// Apply a new preview map by diffing against the old one: only changed cells are touched.
 function applyPreview(next){
   for(const [i,k] of pv)if(next.get(i)!==k)cells[i].classList.remove(k);
   for(const [i,k] of next)if(pv.get(i)!==k)cells[i].classList.add(k);
@@ -1627,15 +1623,14 @@ function applyPreview(next){
 }
 function clearPreview(){if(pv.size)applyPreview(new Map())}
 function showPreview(){
-  const d=drag;d.valid=canPlace(d.p,d.cr,d.cc);
+  const d=drag;if(!d)return;
+  d.valid=canPlace(d.p,d.cr,d.cc);
   if(!d.valid){clearPreview();return}
   const next=new Map(),key=new Set();
   for(const [r,c] of d.p.shape){
-    const idx=(d.cr+r)*N+d.cc+c;
-    key.add(idx);next.set(idx,"p");
+    const idx=(d.cr+r)*N+d.cc+c;key.add(idx);next.set(idx,"p");
     if(pv.get(idx)!=="p")setCol(cells[idx],d.p.color);
   }
-  // crisp hint: light up rows / columns this drop would complete
   const has=(r,c)=>grid[r][c]||key.has(r*N+c);
   for(let r=0;r<N;r++){let ok=true;for(let c=0;c<N;c++)if(!has(r,c)){ok=false;break}
     if(ok)for(let c=0;c<N;c++){const i=r*N+c;if(!key.has(i))next.set(i,"h")}}
@@ -1644,18 +1639,27 @@ function showPreview(){
   applyPreview(next);
 }
 function endDrag(){
-  window.removeEventListener("pointermove",onMove);
-  window.removeEventListener("pointerup",onUp);
-  window.removeEventListener("pointercancel",onCancel);
-  cancelAnimationFrame(mvRaf);mvRaf=0;
+  window.removeEventListener("pointermove",onMove,true);
+  window.removeEventListener("pointerup",onUp,true);
+  window.removeEventListener("pointercancel",onCancel,true);
+  window.removeEventListener("blur",cancelActiveDrag);
+  try{if(drag&&trayEl.hasPointerCapture(drag.id))trayEl.releasePointerCapture(drag.id)}catch(_){}
 }
 function onUp(e){
   if(!drag||e.pointerId!==drag.id)return;
-  moveDrag(e.clientX,e.clientY); // settle on the exact release position
+  moveDrag(e.clientX,e.clientY);
   endDrag();
   const d=drag;drag=null;
   if(d.valid)dropIn(d);
   else{clearPreview();snapBack(d)}
+}
+function onCancel(e){
+  if(e&&e.pointerId!==undefined&&drag&&e.pointerId!==drag.id)return;
+  cancelActiveDrag();
+}
+function cancelActiveDrag(){
+  if(!drag)return;
+  endDrag();const d=drag;drag=null;clearPreview();snapBack(d);
 }
 function dropIn(d){ // short glide into the target cells, then place immediately
   busy=true;const g=gid;

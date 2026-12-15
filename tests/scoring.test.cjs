@@ -1,34 +1,83 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const path = require("node:path");
 const vm = require("node:vm");
 
-const html = fs.readFileSync(require("node:path").join(__dirname, "..", "block-blast.html"), "utf8");
-const start = html.indexOf("/* ===== Tunable scoring and animation timings ===== */");
+const html = fs.readFileSync(path.join(__dirname, "..", "block-blast.html"), "utf8");
+const start = html.indexOf("/* ===== Original-style scoring + combo presentation: all tuning values live here ===== */");
 const end = html.indexOf("/* ===== AD CONFIG: paste your links / snippets here ===== */", start);
-assert.ok(start >= 0 && end > start, "Scoring config/functions must exist in block-blast.html");
-const source = html.slice(start, end) + "\n;({SCORE, comboPoints, movePoints, advanceCombo})";
-const api = vm.runInNewContext(source, { document: { documentElement: { style: { setProperty() {} } } } });
+assert.ok(start >= 0 && end > start, "SCORE_CONFIG and pure scoring helpers must exist");
+const source = html.slice(start, end) + "\n;({SCORE_CONFIG,comboPoints,clearBonus,movePoints,advanceCombo,findFullLines,isPerfectClearAfterLines,comboPraise})";
+const api = vm.runInNewContext(source, {
+  document: { documentElement: { style: { setProperty() {} } } }
+});
+const { SCORE_CONFIG: cfg } = api;
 
-const expected = [250,700,1400,2400,4000,6000,8000,10000,12000,14000,15100,16200,17300,18400,19500];
-expected.forEach((value, index) => assert.equal(api.comboPoints(index + 1), value, "combo level " + (index + 1)));
-assert.equal(api.comboPoints(20), 25000, "combo level 20");
-assert.equal(api.comboPoints(21), 26100, "combo level 21");
+// All requested measured single-line bonuses, including the non-formula combo 16 sample.
+for (const [combo, expected] of [[4,111],[5,201],[6,234],[7,267],[8,300],[16,226]]) {
+  assert.equal(api.clearBonus(1, combo), expected, "single-line combo " + combo);
+}
+assert.equal(api.clearBonus(1, 1), 69, "single-line fallback combo 1");
+assert.equal(api.clearBonus(1, 2), 102, "single-line fallback combo 2");
+assert.equal(api.clearBonus(1, 9), 300, "single-line fallback caps at combo 8");
+assert.equal(api.clearBonus(4, 9), 6926, "measured four-line combo 9 lookup");
+assert.equal(api.clearBonus(2, 4), Math.round(168 * 2.5), "two-line fallback multiplier");
+assert.equal(api.clearBonus(3, 4), Math.round(168 * 5), "three-line fallback multiplier");
+assert.equal(api.clearBonus(5, 4), Math.round(168 * 16), "five-line fallback multiplier");
+assert.equal(api.clearBonus(1, 4, true), 111 + 1278, "perfect clear adds 1278");
+assert.equal(api.movePoints(3, 0, 0), 3, "3-cell placement points");
+assert.equal(api.movePoints(4, 1, 4), 4 + 111, "placement plus delayed clear bonus total");
+assert.equal(api.movePoints(4, 0, 4), 4, "no-clear move gives placement only");
+assert.equal(cfg.PLACE_PER_CELL, 1);
+assert.equal(cfg.COMBO_GRACE_MOVES, 0);
 
-assert.equal(api.movePoints(4, 1, 5), 4008, "4 cells, 1 line, combo 5");
-assert.equal(api.movePoints(4, 1, 6), 6008, "4 cells, 1 line, combo 6");
-assert.equal(api.movePoints(4, 1, 10), 14008, "4 cells, 1 line, combo 10");
-assert.equal(api.movePoints(4, 1, 11), 15108, "4 cells, 1 line, combo 11");
-assert.equal(api.movePoints(4, 2, 5), 8008, "4 cells, 2 lines, combo 5");
-assert.equal(api.movePoints(4, 0, 5), 8, "no clear gives placement points only");
-
-let combo = { streak: 5, miss: 0 };
+// Combo advances once per clearing move and resets on the first non-clearing move.
+let combo = { streak: 0, miss: 0 };
+for (let n = 1; n <= 20; n++) {
+  combo = api.advanceCombo(combo.streak, combo.miss, 1);
+  assert.equal(combo.streak, n, "consecutive clear " + n);
+  assert.equal(combo.miss, 0);
+}
 combo = api.advanceCombo(combo.streak, combo.miss, 0);
-assert.deepEqual({ ...combo }, { streak: 5, miss: 1 }, "first miss preserves streak");
-combo = api.advanceCombo(combo.streak, combo.miss, 0);
-assert.deepEqual({ ...combo }, { streak: 5, miss: 2 }, "second miss preserves streak");
-combo = api.advanceCombo(combo.streak, combo.miss, 0);
-assert.deepEqual({ ...combo }, { streak: 0, miss: 0 }, "third miss resets streak");
-combo = api.advanceCombo(5, 2, 1);
-assert.deepEqual({ ...combo }, { streak: 6, miss: 0 }, "a clear increments streak and resets misses");
+assert.deepEqual({ ...combo }, { streak: 0, miss: 0 }, "zero grace moves resets combo immediately");
 
-console.log("Scoring tests passed: combo levels 1-15 and 20; move totals; no-clear; 3-miss reset; clear streak increment.");
+// 8x8 board line detection: one row, one column, their intersection, and 3+ lines.
+const blank = () => Array.from({length:8}, () => Array(8).fill(null));
+let board = blank(); board[3].fill("x");
+let found = api.findFullLines(board);
+assert.deepEqual({rows:[...found.rows],cols:[...found.cols]}, {rows:[3],cols:[]}, "one row");
+board = blank(); for(let r=0;r<8;r++)board[r][5]="x";
+found = api.findFullLines(board);
+assert.deepEqual({rows:[...found.rows],cols:[...found.cols]}, {rows:[],cols:[5]}, "one column");
+board = blank(); board[2].fill("x"); for(let r=0;r<8;r++)board[r][4]="x";
+found = api.findFullLines(board);
+assert.deepEqual({rows:[...found.rows],cols:[...found.cols]}, {rows:[2],cols:[4]}, "row and column together");
+board = blank(); board[0].fill("x"); board[1].fill("x"); board[2].fill("x"); for(let r=0;r<8;r++)board[r][7]="x";
+found = api.findFullLines(board);
+assert.equal(found.rows.length + found.cols.length, 4, "three rows plus one column");
+assert.equal(api.isPerfectClearAfterLines(board, found.rows, found.cols), true, "perfect clear");
+board[7][0]="x";
+assert.equal(api.isPerfectClearAfterLines(board, found.rows, found.cols), false, "not perfect when cells remain");
+
+// Praise thresholds are data-driven and ordered by the strongest achievement.
+assert.equal(api.comboPraise(1,6,false), "Fantastic!");
+assert.equal(api.comboPraise(2,3,false), "Brilliant!");
+assert.equal(api.comboPraise(4,2,false), "Epic Blast");
+assert.equal(api.comboPraise(1,10,false), "Mega Combo");
+assert.equal(api.comboPraise(1,2,true), "Masterful!");
+
+// No player-facing debug text/logging, no server-score references, and effect nodes cannot intercept input.
+assert.equal(/console\s*\./.test(html), false, "no console logging or errors");
+assert.equal(/Better than \\d+%/i.test(html), false, "no server percentile text");
+for (const cls of [".combo-show", ".combo-bonus", ".high-score-banner", ".clear-cell-fx"]) {
+  const idx = html.indexOf(cls + "{");
+  assert.ok(idx >= 0, cls + " CSS exists");
+  const rule = html.slice(idx, html.indexOf("}", idx) + 1);
+  assert.match(rule, /pointer-events:none/, cls + " does not intercept pointer input");
+}
+assert.match(html, /const MAX_PARTS=40/, "particle cap is 40");
+assert.match(html, /LINE_CLEAR:600/, "line clear animation is 600ms");
+assert.match(html, /setInterval\(\(\)=>\{if\(!document\.hidden\)save\(\)\},1000\)/, "local autosave retained");
+assert.match(html, /window\.addEventListener\("pagehide",\(\)=>save\(\)\)/, "pagehide save retained");
+
+console.log("Combo scoring tests passed: measured/fallback bonuses, placement totals, 20-clear streak, zero-grace reset, row/column/cross/multi-line/perfect-clear detection, praise tiers, pointer-safe effects, local-only debug-free UI.");

@@ -1764,6 +1764,9 @@ function place(p,r0,c0){
   const g=gid;
   for(const [r,c] of p.shape)grid[r0+r][c0+c]=p.color;
   p.used=true;
+  // Commit the preview cells to permanent board styling from the active grid.
+  // Without this redraw, clearing the next drag preview can make placed cells vanish.
+  paintBoard();
 
   // Authoritative row-major scan: every board row and column, including edges.
   const rows=[],cols=[];

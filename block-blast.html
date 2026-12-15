@@ -1730,49 +1730,14 @@ function glowBoard(){ // opacity-only flash of a pre-rendered glow layer
   glowEl.animate([{opacity:0},{opacity:1,offset:.3},{opacity:0}],{duration:600,easing:"ease-out"});
 }
 function setScore(v){
-  const next=Number(v);
-  if(!Number.isFinite(next))return;
-  score=Math.max(0,Math.floor(next));
-  // Commit best/current score before animation so UI and persistence never depend on RAF.
-  if(!tutorial&&score>best){
-    best=score;
-    try{localStorage.setItem(bestKey(),String(best))}catch(e){}
-  }
-  const scoreEl=$("score"),bestEl=$("best");
-  if(bestEl)bestEl.textContent=String(best);
-  try{animateScore(score)}catch(err){
-    console.warn("[Block Blast] score animation fallback",err);
-    shown=score;if(scoreEl)scoreEl.textContent=String(score);
-    updateScoreVisuals(score);
-  }
-  // Ensure the current score is always committed to the live UI/state.
-  if(scoreEl&&!Number.isFinite(shown)){shown=score;scoreEl.textContent=String(score)}
-  save();
+  score=v;animateScore(score);
+  if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
+  $("best").textContent=best;
+  save(); // checkpoint current score, board and remaining pieces after every score change
 }
 function cellPos(i,br){ // centre of a board cell from one cached board rect
   const step=cell+gap,bw=boardEl.clientLeft;
   return [br.left+bw+pad+(i%N)*step+cell/2,br.top+bw+pad+Math.floor(i/N)*step+cell/2];
-}
-function findCompletedLines(board){
-  const rows=[],cols=[];
-  // Match paintBoard exactly: a cell is filled iff its grid value is truthy.
-  // Board and DOM are both row-major: cells[row * N + column].
-  if(!Array.isArray(board)||board.length!==N)return {rows,cols};
-  for(let r=0;r<N;r++){
-    const row=board[r];
-    if(!Array.isArray(row)||row.length!==N)continue;
-    let full=true;
-    for(let c=0;c<N;c++){if(!row[c]){full=false;break}}
-    if(full)rows.push(r);
-  }
-  for(let c=0;c<N;c++){
-    let full=true;
-    for(let r=0;r<N;r++){
-      if(!Array.isArray(board[r])||!board[r][c]){full=false;break}
-    }
-    if(full)cols.push(c);
-  }
-  return {rows,cols};
 }
 function place(p,r0,c0){
   busy=true;
@@ -1784,10 +1749,10 @@ function place(p,r0,c0){
   }
   let gained=p.shape.length*SCORE.perCell;
   paintBoard();
-  // Scan the complete rendered board model after every placement.
-  // grid is row-major: grid[row][column], and empty cells are null.
-  const completed=findCompletedLines(grid);
-  const rows=completed.rows,cols=completed.cols;
+  // Restore the original proven row-major line scan.
+  const rows=[],cols=[];
+  for(let r=0;r<N;r++)if(grid[r].every(v=>v))rows.push(r);
+  for(let c=0;c<N;c++){let ok=true;for(let r=0;r<N;r++)if(!grid[r][c]){ok=false;break}if(ok)cols.push(c)}
   const lines=rows.length+cols.length;
   const g=gid,previousStreak=streak;
   const comboState=advanceCombo(streak,miss,lines);

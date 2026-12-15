@@ -91,17 +91,18 @@ body{
 .pop .cn{display:inline-block;margin-left:8px;font-size:1.6em;color:#f7c04a;-webkit-text-stroke:5px #c4621b}
 .pop .cn.g{color:#b6ef4a;-webkit-text-stroke:5px #4b8a16}
 .pop.plus{color:#ffd24a;-webkit-text-stroke:4px #a85a00;font-weight:900}
-.combo-show{position:fixed;left:50%;top:50%;z-index:46;pointer-events:none;transform:translate(-50%,-50%) scale(.55);opacity:0;color:#fff;font-size:clamp(27px,7vw,40px);font-style:italic;font-weight:1000;white-space:nowrap;text-align:center;text-shadow:0 0 8px #fff,0 0 18px #ffc400,0 0 30px #ff9f00;animation:comboShow 1.25s cubic-bezier(.2,.85,.25,1) forwards}
-.combo-show b{font-size:1.55em;color:#ffe34d;margin-left:8px;text-shadow:0 0 8px #fff,0 0 20px #ffb300}
+.combo-show{position:absolute;left:50%;top:50%;z-index:46;pointer-events:none;transform:translate(-50%,-50%) scale(.55);opacity:0;color:#fff;font-size:clamp(27px,7vw,40px);font-style:italic;font-weight:1000;white-space:nowrap;text-align:center;text-shadow:0 0 8px #fff,0 0 18px #ffc400,0 0 30px #ff9f00;animation:comboShow 1.25s cubic-bezier(.2,.85,.25,1) forwards}
+.combo-show.percent{color:#ff8fc5;text-shadow:0 0 10px #ff4d9a,0 0 24px #ff1493}.combo-show b{font-size:1.55em;color:#ffe34d;margin-left:8px;text-shadow:0 0 8px #fff,0 0 20px #ffb300}
 .combo-show small{display:block;margin-top:2px;font-size:.48em;letter-spacing:1px;font-style:normal;color:#fff;text-shadow:0 0 8px #ffbf00}
 .combo-show small.epic{color:#61ff9b}.combo-show small.mega{color:#c68aff}
-.combo-bonus{position:fixed;left:50%;top:60%;z-index:47;pointer-events:none;transform:translate(-50%,0);font-size:25px;font-weight:1000;color:#ffe34d;text-shadow:0 0 8px #ffb300;animation:bonusFloat .7s ease-out forwards}
+.combo-bonus{position:absolute;left:50%;top:60%;z-index:47;pointer-events:none;transform:translate(-50%,0);font-size:25px;font-weight:1000;color:#ffe34d;text-shadow:0 0 8px #ffb300;animation:bonusFloat .7s ease-out forwards}
 @keyframes comboShow{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}22%,64%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.22)}}
 @keyframes bonusFloat{0%{opacity:0;transform:translate(-50%,0) scale(.8)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-110px) scale(.72)}}
 .pop.new-high{color:#ffe56d;-webkit-text-stroke:3px #a75a00}
-.high-score-banner{position:fixed;left:50%;top:22%;z-index:49;pointer-events:none;transform:translate(-50%,-50%);font-size:clamp(20px,6vw,34px);font-weight:1000;letter-spacing:2px;color:#ffe36b;text-shadow:0 0 12px #ff9c00;animation:highScore 1.5s ease-out forwards;white-space:nowrap}
+.high-score-banner{position:absolute;left:50%;top:22%;z-index:49;pointer-events:none;transform:translate(-50%,-50%);font-size:clamp(20px,6vw,34px);font-weight:1000;letter-spacing:2px;color:#ffe36b;text-shadow:0 0 12px #ff9c00;animation:highScore 1.5s ease-out forwards;white-space:nowrap}
 @keyframes highScore{0%{opacity:0;transform:translate(-50%,-35%) scale(.7)}15%,75%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-65%) scale(.9)}}
-.cell-rainbow{animation:cellRainbow .6s ease-out forwards}
+.clear-cell-fx{position:absolute;pointer-events:none;z-index:7;width:var(--cell);height:var(--cell);border-radius:2px}.cell-rainbow{animation:cellRainbow .6s ease-out forwards}
+#board .perfect-thumb::after{content:"👍";position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cell)*.42);background:none;mask:none;-webkit-mask:none;pointer-events:none}
 @keyframes cellRainbow{0%{opacity:1;transform:scale(1);filter:brightness(1)}45%{opacity:1;transform:scale(1.08);filter:brightness(1.8)}100%{opacity:0;transform:scale(.72);filter:brightness(2)}}
 #board .laser{animation-duration:.6s}
 #board .lframe{animation-duration:.6s}
@@ -725,7 +726,7 @@ async function bbFetchSocialLinksPage(pageToken=""){
  let response;
  try{response=await bbFetchWithTimeout(keyed,{method:"GET",cache:"no-store"});}
  catch(firstError){
-  console.log("[Firestore social_links] keyed request failed; retrying without API key",firstError);
+  
   response=await bbFetchWithTimeout(base+suffix,{method:"GET",cache:"no-store"});
  }
  if(!response.ok){
@@ -923,7 +924,7 @@ async function skOpenContact(){
     localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify({...cached,contact:fresh}));
    }catch(e){}
   }
- }catch(error){loadError=error;console.log("[Contact Us] live refresh failed; using cached config.",error)}
+ }catch(error){loadError=error}
  const c=SK_CONFIG.contact||{},social=SK_CONFIG.social||{},links=[];
  const email=String(c.supportEmail||c.email||"").trim(),website=String(c.website||"").trim();
  if(/^mailto:/i.test(email)||/^https?:\/\//i.test(email)){if(skSafeUrl(email))links.push({label:"Email Support",url:email,kind:"email"})}
@@ -1219,7 +1220,7 @@ function updateScoreVisuals(value,combo=streak){
 function applySaved(d){ // call after start(false): put the saved game back exactly as it was
   grid=d.g.map(r=>r.map(i=>i<0?null:COLORS[i]));
   pieces=d.p.map(q=>{const p=makePiece(SHAPES[q.s]);p.color=COLORS[q.c];p.used=!!q.u;return p});
-  score=d.sc;shown=score;streak=d.st|0;miss=d.ms|0;newBestRun=false;
+  score=d.sc;shown=score;streak=d.st|0;miss=d.ms|0;newBestRun=false;newBestRun=false;
   revivesRemaining=Math.max(0,Math.min(AD_CONFIG.maxRevives,d.rr|0));revivesUsed=d.ru|0;
   $("score").textContent=score;updateScoreVisuals(score);
   if(score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
@@ -1591,27 +1592,27 @@ function addClearBonus(bonus){
  // Bonus is committed once, only after the line-clear visual finishes.
  setScore(score+bonus);
  const el=document.createElement("div");el.className="combo-bonus";el.textContent="+"+bonus;
+ const br=boardEl.getBoundingClientRect();el.style.left=(br.left+br.width/2)+"px";el.style.top=br.top+"px";
  document.body.appendChild(el);later(()=>el.remove(),SCORE_CONFIG.ANIMATION_MS.BONUS_POPUP);
 }
 function cellPos(i,br){ // centre of a board cell from one cached board rect
   const step=cell+gap,bw=boardEl.clientLeft;
   return [br.left+bw+pad+(i%N)*step+cell/2,br.top+bw+pad+Math.floor(i/N)*step+cell/2];
 }
-function showComboEffect(combo,lines,bonus,perfectClear){
+function showComboEffect(combo,lines,bonus,perfectClear,x,y);
   document.querySelectorAll(".combo-show,.combo-bonus").forEach(n=>n.remove());
   const praise=comboPraise(lines,combo,perfectClear),el=document.createElement("div");
-  el.className="combo-show";
+  el.className="combo-show";el.style.left=x+"px";el.style.top=y+"px";
   el.innerHTML="Combo <b>"+combo+"</b>"+(praise?'<small class="'+(praise==="Epic Blast"?"epic":praise==="Mega Combo"?"mega":"")+'">'+praise+(praise==="Mega Combo"?" ♛":"")+"</small>":"");
   document.body.appendChild(el);later(()=>el.remove(),SCORE_CONFIG.ANIMATION_MS.COMBO_TOTAL);
-  if(bonus){const b=document.createElement("div");b.className="combo-bonus";b.textContent="+"+bonus;document.body.appendChild(b);later(()=>b.remove(),SCORE_CONFIG.ANIMATION_MS.BONUS_POPUP)}
   updateScoreVisuals(score,combo);
 }
 function showBoardMilestone(emptyPercent,perfectClear){
   if(emptyPercent>=SCORE_CONFIG.PRAISE_THRESHOLDS.NEARLY_EMPTY_PERCENT){
-    const d=document.createElement("div");d.className="combo-show";d.textContent=perfectClear?"100%":"80%";document.body.appendChild(d);
+    const d=document.createElement("div");d.className="combo-show percent";d.textContent=perfectClear?"100%":"80%";document.body.appendChild(d);
     if(perfectClear){
       const br=boardEl.getBoundingClientRect();
-      for(let i=0;i<N*N;i++)popText("👍",br.left+(i%N)*(cell+gap)+cell/2,br.top+Math.floor(i/N)*(cell+gap)+cell/2,Math.max(12,cell*.35),"");
+      cells.forEach(el=>el.classList.add("perfect-thumb"));
     }
     confetti(28);later(()=>d.remove(),900);
   }
@@ -1631,22 +1632,25 @@ function place(p,r0,c0){
   cols.forEach(c=>{for(let r=0;r<N;r++)cleared.add(r*N+c)});
   setPlacementScore(score+p.shape.length*SCORE_CONFIG.PLACE_PER_CELL);
   if(lines){
-    const br=boardEl.getBoundingClientRect();
+    const br=boardEl.getBoundingClientRect();let sumX=0,sumY=0;
     cleared.forEach(i=>{
-      const el=cells[i],r=Math.floor(i/N),c=i%N;
-      setCol(el,RB[(r+c)%RB.length]);el.classList.add("blast","cell-rainbow");
-      const [x,y]=cellPos(i,br);burst(x,y,"#fff",2);
+      const r=Math.floor(i/N),c=i%N,fx=document.createElement("div");
+      fx.className="clear-cell-fx cell-rainbow";setCol(fx,RB[(r+c)%RB.length]);
+      fx.style.left=(pad+c*(cell+gap))+"px";fx.style.top=(pad+r*(cell+gap))+"px";boardEl.appendChild(fx);
+      later(()=>fx.remove(),650);
+      const [x,y]=cellPos(i,br);sumX+=x;sumY+=y;burst(x,y,"#fff",2);
     });
+    const centerX=sumX/Math.max(1,cleared.size),centerY=sumY/Math.max(1,cleared.size);
     rows.forEach(r=>{for(let c=0;c<N;c++)grid[r][c]=null});
     cols.forEach(c=>{for(let r=0;r<N;r++)grid[r][c]=null});
     const bonus=clearBonus(lines,streak,perfectClear);
-    showComboEffect(streak,lines,bonus,perfectClear);
+    showComboEffect(streak,lines,bonus,perfectClear,centerX,centerY);
     if(lines>=3||streak>2)shake();
     lasers(rows,cols);glowBoard();confetti(Math.min(28,10+lines*4+(streak>1?6:0)));
     sfx("clear",streak,lines);say(comboPraise(lines,streak,perfectClear)||"Combo "+streak);
     const empty=grid.flat().filter(v=>!v).length;
     showBoardMilestone(Math.round(empty/(N*N)*100),perfectClear);
-    save();
+    paintBoard();save();
     const run=gid;
     later(()=>{if(run!==gid)return;paintBoard();addClearBonus(bonus)},SCORE_CONFIG.ANIMATION_MS.LINE_CLEAR);
     next(); // release input immediately; effects remain pointer-events:none
@@ -1902,7 +1906,9 @@ function resetFx(){
   document.querySelectorAll(".combo-show,.combo-bonus,.high-score-banner").forEach(n=>n.remove());
   cancelAnimationFrame(scoreRaf);
   [$("finalScore")].forEach(el=>cancelAnimationFrame(el._r));
-  boardEl.querySelectorAll(".laser").forEach(n=>n.remove());
+  boardEl.querySelectorAll(".laser,.clear-cell-fx").forEach(n=>n.remove());
+  cells.forEach(n=>n.classList.remove("perfect-thumb"));
+  document.querySelectorAll(".combo-show,.combo-bonus,.high-score-banner").forEach(n=>n.remove());
   pops.forEach(n=>n.remove());pops.length=0;
   parts.length=0;cancelAnimationFrame(raf);raf=0;
   boardEl.querySelectorAll(".cell-rainbow,.blast").forEach(n=>n.classList.remove("cell-rainbow","blast"));

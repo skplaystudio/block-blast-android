@@ -1539,6 +1539,7 @@ function dropIn(d){ // glide the piece into its cells, then place it
   later(()=>{
     sfx('place');ghostEl.style.display="none";ghostEl.style.transition="";
     if(g!==gid)return;
+    clearPreview();
     place(d.p,d.cr,d.cc);
   },TIMING.dropGlide);
 }
@@ -1620,7 +1621,7 @@ function showBoardMilestone(emptyPercent,perfectClear){
   }
 }
 function place(p,r0,c0){
-  if(over||!p||busy)return;
+  if(over||!p||p.used)return;
   busy=true;
   for(const [r,c] of p.shape)grid[r0+r][c0+c]=p.color;
   p.used=true;

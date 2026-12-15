@@ -1669,7 +1669,7 @@ function place(p,r0,c0){
   }else{
     if(previousStreak>0){const br=boardEl.getBoundingClientRect();popText("Combo lost",br.left+br.width/2,br.top+br.height/2,22)}
     paintBoard(); // keep newly placed blocks visible when no line is cleared
-    updateScoreVisuals(score,0);
+    updateScoreVisuals(score,streak);
     next();
   }
   }catch(error){

@@ -1555,6 +1555,10 @@ function renderTray(){
     el.classList.add("piece");el.style.gap="1px";
     if(p.used)el.classList.add("used");
     slot.appendChild(el);trayEl.appendChild(slot);p.el=el;
+    slot.addEventListener("pointerdown",e=>{
+      const index=pieces.indexOf(p);
+      if(index>=0)startDrag(e,index,p.el,slot);
+    },{passive:false});
   });
   updateDim();
 }
@@ -1584,7 +1588,7 @@ function validPointerPoint(e){
   const x=Number(e&&e.clientX),y=Number(e&&e.clientY);
   return Number.isFinite(x)&&Number.isFinite(y)&&e.pointerId!==undefined;
 }
-function startDrag(e,i,el){
+function startDrag(e,i,el,captureTarget){
   if(busy||over||pieces[i].used||drag||!validPointerPoint(e))return;
   if(e.cancelable)e.preventDefault();
   finishSnap();sfx('pick');
@@ -1593,17 +1597,19 @@ function startDrag(e,i,el){
   const g=pieceGrid(p,cell,"gc");g.className="gwrap";g.style.gap=gap+"px";ghostEl.appendChild(g);
   ghostEl.style.display="block";ghostEl.style.transition="none";
   const gw=p.w*cell+(p.w-1)*gap,gh=p.h*cell+(p.h-1)*gap;
-  drag={i,p,el,touch,gw,gh,lift:touch?125:gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false,lastX:e.clientX,lastY:e.clientY};
+  drag={i,p,el,captureTarget:captureTarget||el.parentElement,touch,gw,gh,lift:touch?125:gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false,lastX:e.clientX,lastY:e.clientY};
   el.classList.add("lifted");
-  try{trayEl.setPointerCapture(e.pointerId)}catch(_){}
+  try{drag.captureTarget.setPointerCapture(e.pointerId)}catch(_){}
   moveDrag(e.clientX,e.clientY);
   window.addEventListener("pointermove",onMove,{passive:false,capture:true});
   window.addEventListener("pointerup",onUp,{capture:true});
   window.addEventListener("pointercancel",onCancel,{capture:true});
   window.addEventListener("blur",cancelActiveDrag);
+  if(drag.captureTarget)drag.captureTarget.addEventListener("lostpointercapture",onLostCapture,{once:true});
   document.addEventListener("visibilitychange",onDragVisibility);
 }
 function onDragVisibility(){if(document.hidden)cancelActiveDrag()}
+function onLostCapture(e){if(drag&&e.pointerId===drag.id)cancelActiveDrag()}
 function onMove(e){
   if(!drag||e.pointerId!==drag.id||!validPointerPoint(e))return;
   if(e.cancelable)e.preventDefault();
@@ -1653,7 +1659,7 @@ function endDrag(){
   window.removeEventListener("pointercancel",onCancel,true);
   window.removeEventListener("blur",cancelActiveDrag);
   document.removeEventListener("visibilitychange",onDragVisibility);
-  try{if(drag&&trayEl.hasPointerCapture(drag.id))trayEl.releasePointerCapture(drag.id)}catch(_){}
+  try{if(drag&&drag.captureTarget){drag.captureTarget.removeEventListener("lostpointercapture",onLostCapture);if(drag.captureTarget.hasPointerCapture(drag.id))drag.captureTarget.releasePointerCapture(drag.id)}}catch(_){}
 }
 function onUp(e){
   if(!drag||e.pointerId!==drag.id)return;
@@ -1682,7 +1688,13 @@ function dropIn(d){ // short glide into the target cells, then place immediately
   later(()=>{
     sfx('place');ghostEl.style.display="none";ghostEl.style.transition="";
     if(g!==gid)return;
-    place(d.p,d.cr,d.cc);
+    try{place(d.p,d.cr,d.cc)}
+    catch(err){
+      console.error("[Block Blast] placement recovery",err);
+      busy=false;clearPreview();ghostEl.style.display="none";
+      if(Array.isArray(pieces)){pieces.forEach(piece=>{if(piece.el)piece.el.classList.toggle("used",piece.used)});updateDim()}
+      save();
+    }
   },TIMING.dropGlide);
 }
 function onCancel(){
@@ -2395,11 +2407,7 @@ function popText(t,x,y,size,cls,html){
 document.querySelectorAll("[data-crown]").forEach(e=>{e.innerHTML=CROWN});
 document.querySelectorAll("[data-gear]").forEach(e=>{e.innerHTML=GEAR});
 document.querySelectorAll("[data-play]").forEach(e=>{e.innerHTML=PLAY});
-trayEl.addEventListener("pointerdown",e=>{ // delegated: works for every tray render
-  const s=e.target.closest?e.target.closest(".slot"):null;if(!s)return;
-  const i=Array.prototype.indexOf.call(trayEl.children,s);
-  if(i>=0&&pieces[i])startDrag(e,i,pieces[i].el);
-});
+
 $("again").addEventListener("click",playAgain);
 $("watchAd").addEventListener("click",onWatchAd);
 $("giveUp").addEventListener("click",giveUp);

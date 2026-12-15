@@ -1122,11 +1122,14 @@ function loadBest(){best=0;try{best=parseInt(localStorage.getItem(bestKey())||"0
 // ---- Saved game: board, tray, score and combo survive closing / re-opening the app ----
 const SAVE_KEY="bb_state";
 let introActive=false;
+// The splash/home bootstrap creates a temporary empty board; it is not a live match.
+// Do not let lifecycle or periodic checkpoints overwrite a previously saved run.
+let gameActive=false;
 function save(){
   try{
     // Do not overwrite a saved match while the Home Screen is showing.
     // The splash intro uses temporary animation rows, so keep its clean start snapshot.
-    if(over||tutorial||introActive||document.body.classList.contains("home"))return;
+    if(!gameActive||over||tutorial||introActive||document.body.classList.contains("home"))return;
     if(!Array.isArray(grid)||grid.length!==N||!Array.isArray(pieces)||pieces.length!==3||!Number.isFinite(score))return;
     // If the app closes during the short line-clear animation, persist the
     // logically completed board (lines removed), not the temporary flash frame.
@@ -1814,7 +1817,7 @@ function crownIntro(root){
     {opacity:1,transform:"none"}],{duration:1500,fill:"backwards"});
 }
 function gameOver(){ // crown celebration screen (same look as the reference "Best Score" screen)
-  over=true;stopMusic();sfx('over');try{localStorage.removeItem(SAVE_KEY)}catch(e){}
+  over=true;gameActive=false;stopMusic();sfx('over');try{localStorage.removeItem(SAVE_KEY)}catch(e){}
   const nb=score>0&&score>startBest; // beat the best that stood when this run began
   $("overTitle").textContent=nb?"Best Score":"Game Over";
   $("finalBest").textContent=nb?"New best!  ✨":"Best: "+best;
@@ -1847,7 +1850,7 @@ function resetFx(){
 function start(withIntro,preserveSaved=false){
   endDrag();drag=null;gid++;resetFx();finishSnap();
   if(!preserveSaved){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
-  introActive=false;
+  introActive=false;gameActive=true;
   grid=Array.from({length:N},()=>Array(N).fill(null));
   streak=0;miss=0;over=false;busy=false;
   revivesRemaining=AD_CONFIG.maxRevives;revivesUsed=0;adPending=false;reviveOpen=false;adToken++;

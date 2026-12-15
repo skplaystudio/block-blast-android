@@ -970,7 +970,7 @@ function skRenderConfig(){
  const c=SK_CONFIG||{},promos=bbById("skPromoList"),links=bbById("skLinksList"),info=bbById("skInfoList");[promos,links,info].forEach(el=>{if(el)el.replaceChildren()});
  bbById("skTitle").textContent="More Settings";skRenderVersion();
  const asArray=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]),sorted=v=>asArray(v).filter(x=>x&&x.active!==false).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
- const addAction=(host,title,fn)=>{const row=skNode("div","sk-item"),left=skNode("div",""),b=skNode("b","",title),btn=skNode("button","btn ghost","Open");left.appendChild(b);btn.type="button";btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{fn()}catch(err){void 0;row.append(left,btn);host.appendChild(row)};
+ const addAction=(host,title,fn)=>{const row=skNode("div","sk-item"),left=skNode("div",""),b=skNode("b","",title),btn=skNode("button","btn ghost","Open");left.appendChild(b);btn.type="button";btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{fn()}catch(err){void 0;}});row.append(left,btn);host.appendChild(row);};
  skRenderPromotedAppsSettings(); // Social Links are rendered only from the Firestore social_links collection.
  if(skIsVisible("showContact"))addAction(links,"Contact Us",()=>skOpenPolicy("contact"));
  if(skIsVisible("showShare"))addAction(info,"Share with Friends",()=>skShareWithFriends());

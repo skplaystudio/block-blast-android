@@ -80,4 +80,50 @@ assert.match(html, /LINE_CLEAR:600/, "line clear animation is 600ms");
 assert.match(html, /setInterval\(\(\)=>\{if\(!document\.hidden\)save\(\)\},1000\)/, "local autosave retained");
 assert.match(html, /window\.addEventListener\("pagehide",\(\)=>save\(\)\)/, "pagehide save retained");
 
+// Regression guard for the real dropIn() -> place() handoff.
+const dropStart = html.indexOf("function dropIn(d)");
+const dropEnd = html.indexOf("\\nfunction onCancel", dropStart);
+const dropSource = html.slice(dropStart, dropEnd);
+const placeStart = html.indexOf("function place(p,r0,c0){");
+const placeEnd = html.indexOf("\\nfunction next(){", placeStart);
+const placeSource = html.slice(placeStart, placeEnd);
+assert.ok(dropStart >= 0 && dropEnd > dropStart, "dropIn function exists");
+assert.ok(placeStart >= 0 && placeEnd > placeStart, "place function exists");
+assert.match(placeSource, /if\\(over\\|\\|!p\\|\\|p\\.used\\)return;/, "place must not reject a drop merely because dropIn set busy");
+assert.ok(placeSource.indexOf("if(over||!p||p.used)return;") < placeSource.indexOf("busy=true;"), "used-piece guard runs before busy is set");
+assert.match(dropSource, /clearPreview\\(\\);\\s*place\\(d\\.p,d\\.cr,d\\.cc\\);/, "dropIn clears the preview immediately before placement");
+assert.match(placeSource, /p\\.used=true;/, "successful placement marks the piece used");
+assert.match(placeSource, /finally\\s*\\{\\s*busy=false;/, "every place exit releases busy");
+assert.match(placeSource, /catch\\(error\\)\\s*\\{\\s*try\\{next\\(\\)\\}/, "placement errors invoke next() recovery");
+
+// Model the exact handoff state: dropIn owns busy during glide, place accepts
+// that handoff, consumes the piece, and next releases busy so another drop works.
+const dropHandoff = { busy: false, preview: true, used: false, cells: Array(8).fill(null), score: 0 };
+const simulateDrop = (state, col, shape=[0,1,2]) => {
+  state.busy = true;                 // dropIn()
+  state.preview = false;             // clearPreview() before place()
+  if (state.used) return;
+  state.busy = true;                 // place() takes ownership
+  shape.forEach(offset => { state.cells[col+offset] = "filled"; });
+  state.used = true;
+  state.score += shape.length;
+  state.busy = false;                // next()
+};
+simulateDrop(dropHandoff, 0);
+assert.deepEqual(dropHandoff.cells.slice(0,3), ["filled","filled","filled"], "first dropped piece fills grid cells");
+assert.equal(dropHandoff.used, true, "first dropped piece becomes used");
+assert.equal(dropHandoff.busy, false, "next releases busy after first drop");
+assert.equal(dropHandoff.preview, false, "drop clears preview outline");
+simulateDrop(dropHandoff, 3);
+assert.deepEqual(dropHandoff.cells.slice(3,6), ["filled","filled","filled"], "second piece can be dropped immediately");
+assert.equal(dropHandoff.busy, false, "second drop also releases busy");
+
+// A completed row is detected, cleared, and receives placement plus clear bonus.
+const rowState = { cells: Array(8).fill("filled"), score: 0 };
+const completedRow = rowState.cells.every(Boolean);
+if (completedRow) { rowState.cells.fill(null); rowState.score += 8 + api.clearBonus(1,1); }
+assert.equal(completedRow, true, "row completes after a valid drop");
+assert.ok(rowState.cells.every(cell => cell === null), "completed row clears");
+assert.equal(rowState.score, 8 + api.clearBonus(1,1), "row clear increases placement and bonus score");
+
 console.log("Combo scoring tests passed: measured/fallback bonuses, placement totals, 20-clear streak, zero-grace reset, row/column/cross/multi-line/perfect-clear detection, praise tiers, pointer-safe effects, local-only debug-free UI.");

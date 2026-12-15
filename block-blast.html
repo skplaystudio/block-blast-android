@@ -1858,7 +1858,7 @@ function place(p,r0,c0){
     const cls={"Unstoppable!":"unst","Excellent!":"exc","Great!":"great","Perfect!":"perfect","Good!":""}[word];
     const cx=br.left+br.width/2,cy=br.top+br.height/2;
     try{popText(word,cx,cy-28,word==="Good!"?34:40,cls)}catch(e){}
-    if(streak>1)try{popText("Combo<span class="cn"+(streak%2?" g":"")+">"+streak+"</span>",cx,cy+34,34,"",true)}catch(e){}
+    if(streak>1)try{popText('Combo<span class="cn"+(streak%2?" g":"")+">"+streak+"</span>',cx,cy+34,34,"",true)}catch(e){}
     try{
       const sr=$("score").getBoundingClientRect();
       popText("+"+gained,sr.left+sr.width/2,sr.bottom+12,20,"plus");

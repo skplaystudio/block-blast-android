@@ -29,17 +29,24 @@ assert.equal(api.movePoints(3, 0, 0), 3, "3-cell placement points");
 assert.equal(api.movePoints(4, 1, 4), 4 + 111, "placement plus delayed clear bonus total");
 assert.equal(api.movePoints(4, 0, 4), 4, "no-clear move gives placement only");
 assert.equal(cfg.PLACE_PER_CELL, 1);
-assert.equal(cfg.COMBO_GRACE_MOVES, 0);
+assert.equal(cfg.COMBO_GRACE_MOVES, 4);
 
-// Combo advances once per clearing move and resets on the first non-clearing move.
+// Combo advances on clears, survives the first three misses, and resets on the fourth.
 let combo = { streak: 0, miss: 0 };
 for (let n = 1; n <= 20; n++) {
   combo = api.advanceCombo(combo.streak, combo.miss, 1);
   assert.equal(combo.streak, n, "consecutive clear " + n);
   assert.equal(combo.miss, 0);
 }
+for (let n = 1; n <= 3; n++) {
+  combo = api.advanceCombo(combo.streak, combo.miss, 0);
+  assert.equal(combo.streak, 20, "combo survives miss " + n);
+  assert.equal(combo.miss, n, "miss counter increments to " + n);
+}
 combo = api.advanceCombo(combo.streak, combo.miss, 0);
-assert.deepEqual({ ...combo }, { streak: 0, miss: 0 }, "zero grace moves resets combo immediately");
+assert.deepEqual({ ...combo }, { streak: 0, miss: 0 }, "fourth missed move resets combo");
+combo = api.advanceCombo(combo.streak, combo.miss, 1);
+assert.deepEqual({ ...combo }, { streak: 1, miss: 0 }, "a clear restarts combo and clears miss count");
 
 // 8x8 board line detection: one row, one column, their intersection, and 3+ lines.
 const blank = () => Array.from({length:8}, () => Array(8).fill(null));

@@ -1803,7 +1803,7 @@ function cellPos(i,br){ // centre of a board cell from one cached board rect
   return [br.left+bw+pad+(i%N)*step+cell/2,br.top+bw+pad+Math.floor(i/N)*step+cell/2];
 }
 function place(p,r0,c0){
-  // Validate the requested placement before mutating state.
+  // Validate before mutating the board.
   if(!p||p.used||!Number.isInteger(r0)||!Number.isInteger(c0)||!canPlace(p,r0,c0)){
     busy=false;clearPreview();ghostEl.style.display="none";
     if(p&&p.el)p.el.classList.remove("used","lifted");
@@ -1813,13 +1813,13 @@ function place(p,r0,c0){
   const g=gid;
   for(const [r,c] of p.shape)grid[r0+r][c0+c]=p.color;
   p.used=true;
-  // Commit the preview cells to permanent board styling from the active grid.
-  // Without this redraw, clearing the next drag preview can make placed cells vanish.
+
+  // Keep committed blocks visible before any preview/clear animation.
   paintBoard();
 
-  // Authoritative row-major scan: every board row and column, including edges.
+  let gained=p.shape.length*SCORE.perCell;
   const rows=[],cols=[];
-  for(let r=0;r<N;r++)if(grid[r].every(Boolean))rows.push(r);
+  for(let r=0;r<N;r++)if(grid[r].every(v=>v))rows.push(r);
   for(let c=0;c<N;c++){
     let full=true;
     for(let r=0;r<N;r++)if(!grid[r][c]){full=false;break}
@@ -1830,42 +1830,11 @@ function place(p,r0,c0){
   streak=comboState.streak;miss=comboState.miss;
   try{updateComboBadge()}catch(e){console.warn("[Block Blast] combo badge",e)}
 
-  let gained=movePoints(p.shape.length,lines,streak);
-  const clearSet=new Set();
-  rows.forEach(r=>{for(let c=0;c<N;c++)clearSet.add(r*N+c)});
-  cols.forEach(c=>{for(let r=0;r<N;r++)clearSet.add(r*N+c)});
-  const clearCells=[...clearSet].map(i=>({
-    i,color:grid[Math.floor(i/N)][i%N]
-  }));
-
-  // Update the score and logical board before optional visual effects.
-  // A failed particle/animation API must never cancel scoring or line clearing.
   if(lines){
-    clearCells.forEach(({i})=>{
-      const r=Math.floor(i/N),c=i%N;
-      grid[r][c]=null;
-    });
-  }
-  setScore(score+gained);
-  save();
-
-  if(!lines){
-    try{
-      if(streak===0)popText("Combo lost",boardEl.getBoundingClientRect().left+boardEl.getBoundingClientRect().width/2,
-        boardEl.getBoundingClientRect().top+boardEl.getBoundingClientRect().height/2,24);
-    }catch(e){}
-    try{next()}catch(err){console.error("[Block Blast] next-turn recovery",err);busy=false;save()}
-    return;
-  }
-
-  // Schedule the clear completion first. Effects below are decorative only.
-  later(()=>{
-    if(g!==gid)return;
-    try{paintBoard()}catch(e){console.error("[Block Blast] board redraw",e)}
-    try{next()}catch(err){console.error("[Block Blast] next-turn recovery",err);busy=false;save()}
-  },TIMING.clearDelay);
-
-  try{
+    const clearSet=new Set();
+    rows.forEach(r=>{for(let c=0;c<N;c++)clearSet.add(r*N+c)});
+    cols.forEach(c=>{for(let r=0;r<N;r++)clearSet.add(r*N+c)});
+    const clearCells=[...clearSet].map(i=>({i,color:grid[Math.floor(i/N)][i%N]}));
     const br=boardEl.getBoundingClientRect();
     let allMono=true;
     rows.forEach(r=>{
@@ -1877,17 +1846,19 @@ function place(p,r0,c0){
       if(col.some(v=>v!==col[0]))allMono=false;
     });
     clearCells.forEach(({i,color})=>{
-      const r=Math.floor(i/N),c=i%N;
+      const rr=Math.floor(i/N),cc=i%N;
       cells[i].classList.add("blast");
-      if(!allMono)setCol(cells[i],RB[(r+c)%RB.length]);
+      if(!allMono)setCol(cells[i],RB[(rr+cc)%RB.length]);
       const [x,y]=cellPos(i,br);
       try{burst(x,y,color&&color[0]?color[0]:"#ffffff",2)}catch(e){}
     });
+
+    gained=movePoints(p.shape.length,lines,streak);
     const word=(lines>=4||streak>=6)?"Unstoppable!":lines===3?"Excellent!":lines===2?"Great!":(allMono?"Perfect!":"Good!");
     const cls={"Unstoppable!":"unst","Excellent!":"exc","Great!":"great","Perfect!":"perfect","Good!":""}[word];
     const cx=br.left+br.width/2,cy=br.top+br.height/2;
     try{popText(word,cx,cy-28,word==="Good!"?34:40,cls)}catch(e){}
-    if(streak>1)try{popText("Combo<span class=\"cn"+(streak%2?" g":"")+"\">"+streak+"</span>",cx,cy+34,34,"",true)}catch(e){}
+    if(streak>1)try{popText("Combo<span class="cn"+(streak%2?" g":"")+">"+streak+"</span>",cx,cy+34,34,"",true)}catch(e){}
     try{
       const sr=$("score").getBoundingClientRect();
       popText("+"+gained,sr.left+sr.width/2,sr.bottom+12,20,"plus");
@@ -1898,8 +1869,25 @@ function place(p,r0,c0){
     try{confetti(10+lines*6+(streak>1?6:0))}catch(e){}
     try{sfx("clear",streak,lines)}catch(e){}
     try{say((lines>=4||streak>=6)?"Unstoppable":lines===3?"Excellent":lines===2?"Great":"Line clear")}catch(e){}
-  }catch(err){
-    console.warn("[Block Blast] clear effects skipped; game state already committed",err);
+
+    // Preserve the proven clear sequence: show the clear animation first,
+    // then remove the completed cells and redraw the board.
+    setScore(score+gained);
+    later(()=>{
+      if(g!==gid)return;
+      clearCells.forEach(({i})=>{grid[Math.floor(i/N)][i%N]=null});
+      save();
+      paintBoard();
+      try{next()}catch(err){console.error("[Block Blast] next-turn recovery",err);busy=false;save()}
+    },TIMING.clearDelay);
+  }else{
+    if(streak===0)try{
+      const r=boardEl.getBoundingClientRect();
+      popText("Combo lost",r.left+r.width/2,r.top+r.height/2,24);
+    }catch(e){}
+    gained=movePoints(p.shape.length,0,streak);
+    setScore(score+gained);
+    try{next()}catch(err){console.error("[Block Blast] next-turn recovery",err);busy=false;save()}
   }
 }
 function next(){

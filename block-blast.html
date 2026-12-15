@@ -1563,6 +1563,10 @@ function renderTray(){
     },{passive:false});
   });
   updateDim();
+  // Android WebView fallback: some touch paths fail to deliver pointerdown
+  // to the bottom tray. Keep pointer events as primary; use touch events only
+  // when no pointer drag has already started.
+  trayEl.addEventListener("touchstart",onTrayTouchStart,{passive:false});
 }
 function canPlace(p,r0,c0){
   for(const [r,c] of p.shape){
@@ -1610,6 +1614,47 @@ function startDrag(e,i,el,captureTarget){
   if(drag.captureTarget)drag.captureTarget.addEventListener("lostpointercapture",onLostCapture,{once:true});
   document.addEventListener("visibilitychange",onDragVisibility);
 }
+let trayTouchId=null;
+function onTrayTouchStart(e){
+  if(drag||busy||over||!e.changedTouches||!e.changedTouches.length)return;
+  const t=e.changedTouches[0],slot=e.target.closest&&e.target.closest(".slot");
+  if(!slot||!trayEl.contains(slot))return;
+  const index=Array.from(trayEl.children).indexOf(slot);
+  if(index<0||!pieces[index]||pieces[index].used)return;
+  if(e.cancelable)e.preventDefault();
+  trayTouchId=t.identifier;
+  startDrag({clientX:t.clientX,clientY:t.clientY,pointerId:-1,pointerType:"touch",cancelable:false,preventDefault(){}},index,pieces[index].el,slot);
+  if(!drag){trayTouchId=null;return}
+  window.addEventListener("touchmove",onTrayTouchMove,{passive:false,capture:true});
+  window.addEventListener("touchend",onTrayTouchEnd,{passive:false,capture:true});
+  window.addEventListener("touchcancel",onTrayTouchCancel,{passive:false,capture:true});
+}
+function onTrayTouchMove(e){
+  if(!drag||trayTouchId===null)return;
+  const t=Array.from(e.changedTouches||[]).find(x=>x.identifier===trayTouchId);
+  if(!t)return;
+  if(e.cancelable)e.preventDefault();
+  moveDrag(t.clientX,t.clientY);
+}
+function onTrayTouchEnd(e){
+  if(!drag||trayTouchId===null)return;
+  const t=Array.from(e.changedTouches||[]).find(x=>x.identifier===trayTouchId);
+  if(!t)return;
+  if(e.cancelable)e.preventDefault();
+  trayTouchId=null;
+  window.removeEventListener("touchmove",onTrayTouchMove,true);
+  window.removeEventListener("touchend",onTrayTouchEnd,true);
+  window.removeEventListener("touchcancel",onTrayTouchCancel,true);
+  onUp({pointerId:-1,clientX:t.clientX,clientY:t.clientY});
+}
+function onTrayTouchCancel(){
+  if(trayTouchId===null)return;
+  trayTouchId=null;
+  window.removeEventListener("touchmove",onTrayTouchMove,true);
+  window.removeEventListener("touchend",onTrayTouchEnd,true);
+  window.removeEventListener("touchcancel",onTrayTouchCancel,true);
+  cancelActiveDrag();
+}
 function onDragVisibility(){if(document.hidden)cancelActiveDrag()}
 function onLostCapture(e){if(drag&&e.pointerId===drag.id)cancelActiveDrag()}
 function onMove(e){
@@ -1656,6 +1701,10 @@ function showPreview(){
   applyPreview(next);
 }
 function endDrag(){
+  window.removeEventListener("touchmove",onTrayTouchMove,true);
+  window.removeEventListener("touchend",onTrayTouchEnd,true);
+  window.removeEventListener("touchcancel",onTrayTouchCancel,true);
+  trayTouchId=null;
   window.removeEventListener("pointermove",onMove,true);
   window.removeEventListener("pointerup",onUp,true);
   window.removeEventListener("pointercancel",onCancel,true);

@@ -474,7 +474,7 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
 /* ===== Original-style scoring + combo presentation: all tuning values live here ===== */
 const SCORE_CONFIG={
   PLACE_PER_CELL:1,
-  COMBO_GRACE_MOVES:0,
+  COMBO_GRACE_MOVES:4,
   CLEAR_BONUS_TABLE:{
     "1":{4:111,5:201,6:234,7:267,8:300,16:226},
     "4":{9:6926}
@@ -506,7 +506,9 @@ function movePoints(cellsInPiece,linesCleared,streak,perfectClear=false){
  return Math.max(0,cellsInPiece|0)*SCORE_CONFIG.PLACE_PER_CELL+clearBonus(linesCleared,streak,perfectClear);
 }
 function advanceCombo(streak,miss,linesCleared){
- return linesCleared>0?{streak:(streak|0)+1,miss:0}:{streak:0,miss:0};
+ if(linesCleared>0)return {streak:(streak|0)+1,miss:0};
+ const nextMiss=(miss|0)+1;
+ return nextMiss>=SCORE_CONFIG.COMBO_GRACE_MOVES?{streak:0,miss:0}:{streak:streak|0,miss:nextMiss};
 }
 function findFullLines(board){
  const rows=[],cols=[];
@@ -970,7 +972,7 @@ function skRenderConfig(){
  const c=SK_CONFIG||{},promos=bbById("skPromoList"),links=bbById("skLinksList"),info=bbById("skInfoList");[promos,links,info].forEach(el=>{if(el)el.replaceChildren()});
  bbById("skTitle").textContent="More Settings";skRenderVersion();
  const asArray=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]),sorted=v=>asArray(v).filter(x=>x&&x.active!==false).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
- const addAction=(host,title,fn)=>{const row=skNode("div","sk-item"),left=skNode("div",""),b=skNode("b","",title),btn=skNode("button","btn ghost","Open");left.appendChild(b);btn.type="button";btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{fn()}catch(err){void 0;row.append(left,btn);host.appendChild(row)};
+ const addAction=(host,title,fn)=>{const row=skNode("div","sk-item"),left=skNode("div",""),b=skNode("b","",title),btn=skNode("button","btn ghost","Open");left.appendChild(b);btn.type="button";btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{fn()}catch(err){void 0}});row.append(left,btn);host.appendChild(row)};
  skRenderPromotedAppsSettings(); // Social Links are rendered only from the Firestore social_links collection.
  if(skIsVisible("showContact"))addAction(links,"Contact Us",()=>skOpenPolicy("contact"));
  if(skIsVisible("showShare"))addAction(info,"Share with Friends",()=>skShareWithFriends());
@@ -1090,9 +1092,10 @@ async function loadAdminContent(){
    let parsed;try{parsed=JSON.parse(body)}catch(error){throw new Error("Invalid JSON for content/"+id+": "+body.slice(0,500))}
    if(!parsed||typeof parsed!=="object"||!String(parsed.name||"").includes("/documents/content/"+id)||(parsed.fields!=null&&(typeof parsed.fields!=="object"||Array.isArray(parsed.fields))))throw new Error("Unexpected Firestore document shape for content/"+id);
    docs[id]=bbDecodeContentDocument(parsed);succeeded++;
-  }catch(error){failed++;failures[id]=String(error&&error.message||error);void 0;
+  }catch(error){failed++;failures[id]=String(error&&error.message||error);void 0}
+    }));
  if(succeeded){
-  try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(error){void 0;if(failed){const msg="Some content settings failed ("+failed+" of "+ids.length+")";BB_REMOTE_ERRORS.content=msg;bbSetRemoteStatus("server",msg)}else{bbRemoteSuccess("content");bbSetRemoteStatus("server")}
+  try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(error){void 0;}if(failed){const msg="Some content settings failed ("+failed+" of "+ids.length+")";BB_REMOTE_ERRORS.content=msg;bbSetRemoteStatus("server",msg)}else{bbRemoteSuccess("content");bbSetRemoteStatus("server")}
   void 0;return failed===0;
  }
  const details=ids.map(id=>id+": "+(failures[id]||"request failed")).slice(0,3).join(" | ");
@@ -1539,6 +1542,7 @@ function dropIn(d){ // glide the piece into its cells, then place it
   later(()=>{
     sfx('place');ghostEl.style.display="none";ghostEl.style.transition="";
     if(g!==gid)return;
+    clearPreview();
     place(d.p,d.cr,d.cc);
   },TIMING.dropGlide);
 }
@@ -1620,8 +1624,9 @@ function showBoardMilestone(emptyPercent,perfectClear){
   }
 }
 function place(p,r0,c0){
-  if(over||!p||busy)return;
+  if(over||!p||p.used)return;
   busy=true;
+  try{
   for(const [r,c] of p.shape)grid[r0+r][c0+c]=p.color;
   p.used=true;
   if(Array.isArray(pieces)&&pieces.length===3&&pieces.every(piece=>piece.used)){newTray();sfx("refill")}
@@ -1663,8 +1668,14 @@ function place(p,r0,c0){
     next(); // release input immediately; effects remain pointer-events:none
   }else{
     if(previousStreak>0){const br=boardEl.getBoundingClientRect();popText("Combo lost",br.left+br.width/2,br.top+br.height/2,22)}
+    paintBoard(); // keep newly placed blocks visible when no line is cleared
     updateScoreVisuals(score,0);
     next();
+  }
+  }catch(error){
+    try{next()}catch(recoveryError){void 0;}
+  }finally{
+    busy=false;
   }
 }
 function next(){

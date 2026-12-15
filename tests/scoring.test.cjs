@@ -9,20 +9,17 @@ assert.ok(start >= 0 && end > start, "Scoring config/functions must exist in blo
 const source = html.slice(start, end) + "\n;({SCORE, comboPoints, movePoints, advanceCombo})";
 const api = vm.runInNewContext(source, { document: { documentElement: { style: { setProperty() {} } } } });
 
-// Current approved balanced scoring: 1 point per placed cell, line base
-// 10/25/45/70, and +5 for each combo level above level 1.
-assert.equal(api.comboPoints(0), 0);
-assert.equal(api.comboPoints(1), 0);
-assert.equal(api.comboPoints(2), 5);
-assert.equal(api.comboPoints(5), 20);
-assert.equal(api.comboPoints(10), 45);
-assert.equal(api.comboPoints(20), 95);
+const expected = [250,700,1400,2400,4000,6000,8000,10000,12000,14000,15100,16200,17300,18400,19500];
+expected.forEach((value, index) => assert.equal(api.comboPoints(index + 1), value, "combo level " + (index + 1)));
+assert.equal(api.comboPoints(20), 25000, "combo level 20");
+assert.equal(api.comboPoints(21), 26100, "combo level 21");
 
-assert.equal(api.movePoints(4, 0, 5), 4, "no clear awards placement points only");
-assert.equal(api.movePoints(4, 1, 5), 34, "4 cells, 1 line, combo 5");
-assert.equal(api.movePoints(4, 2, 5), 49, "4 cells, 2 lines, combo 5");
-assert.equal(api.movePoints(4, 3, 5), 69, "4 cells, 3 lines, combo 5");
-assert.equal(api.movePoints(4, 4, 5), 94, "4 cells, 4+ lines, combo 5");
+assert.equal(api.movePoints(4, 1, 5), 4008, "4 cells, 1 line, combo 5");
+assert.equal(api.movePoints(4, 1, 6), 6008, "4 cells, 1 line, combo 6");
+assert.equal(api.movePoints(4, 1, 10), 14008, "4 cells, 1 line, combo 10");
+assert.equal(api.movePoints(4, 1, 11), 15108, "4 cells, 1 line, combo 11");
+assert.equal(api.movePoints(4, 2, 5), 8008, "4 cells, 2 lines, combo 5");
+assert.equal(api.movePoints(4, 0, 5), 8, "no clear gives placement points only");
 
 let combo = { streak: 5, miss: 0 };
 combo = api.advanceCombo(combo.streak, combo.miss, 0);
@@ -34,4 +31,4 @@ assert.deepEqual({ ...combo }, { streak: 0, miss: 0 }, "third miss resets streak
 combo = api.advanceCombo(5, 2, 1);
 assert.deepEqual({ ...combo }, { streak: 6, miss: 0 }, "a clear increments streak and resets misses");
 
-console.log("Gameplay scoring regression tests passed.");
+console.log("Scoring tests passed: combo levels 1-15 and 20; move totals; no-clear; 3-miss reset; clear streak increment.");

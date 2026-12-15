@@ -1220,7 +1220,7 @@ function updateScoreVisuals(value,combo=streak){
 function applySaved(d){ // call after start(false): put the saved game back exactly as it was
   grid=d.g.map(r=>r.map(i=>i<0?null:COLORS[i]));
   pieces=d.p.map(q=>{const p=makePiece(SHAPES[q.s]);p.color=COLORS[q.c];p.used=!!q.u;return p});
-  score=d.sc;shown=score;streak=d.st|0;miss=d.ms|0;newBestRun=false;newBestRun=false;
+  score=d.sc;shown=score;streak=d.st|0;miss=d.ms|0;newBestRun=false;pendingClearAnimations=0;newBestRun=false;
   revivesRemaining=Math.max(0,Math.min(AD_CONFIG.maxRevives,d.rr|0));revivesUsed=d.ru|0;
   $("score").textContent=score;updateScoreVisuals(score);
   if(score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
@@ -1649,10 +1649,15 @@ function place(p,r0,c0){
     lasers(rows,cols);glowBoard();confetti(Math.min(28,10+lines*4+(streak>1?6:0)));
     sfx("clear",streak,lines);say(comboPraise(lines,streak,perfectClear)||"Combo "+streak);
     const empty=grid.flat().filter(v=>!v).length;
+    paintBoard();
     showBoardMilestone(Math.round(empty/(N*N)*100),perfectClear);
-    paintBoard();save();
+    pendingClearAnimations++;save();
     const run=gid;
-    later(()=>{if(run!==gid)return;paintBoard();addClearBonus(bonus)},SCORE_CONFIG.ANIMATION_MS.LINE_CLEAR);
+    later(()=>{
+      if(run!==gid)return;
+      addClearBonus(bonus);pendingClearAnimations=Math.max(0,pendingClearAnimations-1);
+      if(pendingClearAnimations===0){const rem=pieces.filter(piece=>!piece.used);if(rem.length&&!rem.some(fitsAnywhere))noMoves()}
+    },SCORE_CONFIG.ANIMATION_MS.LINE_CLEAR);
     next(); // release input immediately; effects remain pointer-events:none
   }else{
     if(previousStreak>0){const br=boardEl.getBoundingClientRect();popText("Combo lost",br.left+br.width/2,br.top+br.height/2,22)}
@@ -1676,7 +1681,7 @@ function next(){
     if(!fresh.some(fitsAnywhere))noMoves();
     return;
   }
-  if(!rem.some(fitsAnywhere))noMoves();
+  if(!rem.some(fitsAnywhere)&&pendingClearAnimations===0)noMoves();
 }
 function noMoves(){
   if(revivesRemaining>0)showRevive();else gameOver();
@@ -1832,7 +1837,7 @@ function renderBannerFrame(target){
     frame.style.cssText="display:block;width:320px;max-width:100%;height:50px;border:0;overflow:hidden;background:transparent";
     frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;width:320px;height:50px;overflow:hidden;background:transparent">'+html+'</body></html>';
     target.replaceChildren(frame);target.classList.add("show");
-  }catch(e){console.error("Banner ad render failed:",e);target.replaceChildren();target.classList.remove("show")}
+  }catch(e){target.replaceChildren();target.classList.remove("show")}
 }
 function initBanner(){
   const onHome=document.body.classList.contains("home");
@@ -1902,7 +1907,7 @@ function gameOver(){ // crown celebration screen (same look as the reference "Be
 }
 // Wipe every transient thing (timers, ad wait, animations, particles, popups) so nothing leaks into the next run
 function resetFx(){
-  clearTimers();cancelAd();
+  clearTimers();cancelAd();pendingClearAnimations=0;
   document.querySelectorAll(".combo-show,.combo-bonus,.high-score-banner").forEach(n=>n.remove());
   cancelAnimationFrame(scoreRaf);
   [$("finalScore")].forEach(el=>cancelAnimationFrame(el._r));
@@ -1931,7 +1936,7 @@ function start(withIntro,preserveSaved=false){
   homeOpen=false;tool=null;tutorial=false;
   $("pause").classList.remove("show");
   loadBest();startBest=best;
-  score=0;shown=0;newBestRun=false;$("score").textContent="0";$("best").textContent=best;updateScoreVisuals(0,0);
+  score=0;shown=0;newBestRun=false;pendingClearAnimations=0;$("score").textContent="0";$("best").textContent=best;updateScoreVisuals(0,0);
   paintBoard();newTray();
   if(withIntro)intro();else{startMusic();save()}
 }
@@ -2214,6 +2219,7 @@ function closePause(){homeOpen=false;busy=false;$("pause").classList.remove("sho
 // ---- Effects: hard-capped, self-cleaning ----
 const MAX_PARTS=40,MAX_POPS=5;
 let parts=[],raf=0;const pops=[];
+let pendingClearAnimations=0;
 function addPart(p){if(parts.length<MAX_PARTS)parts.push(p)}
 function kick(){if(!raf)raf=requestAnimationFrame(tick)}
 function burst(x,y,color,n){

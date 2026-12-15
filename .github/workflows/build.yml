@@ -278,7 +278,7 @@ jobs:
           import re
 
           html = Path("block-blast.html").read_text()
-          match = re.search(r"<script\\b[^>]*>(.*?)</script>", html, re.IGNORECASE | re.DOTALL)
+          match = re.search(r"<script\b[^>]*>(.*?)</script>", html, re.IGNORECASE | re.DOTALL)
           if not match:
               raise SystemExit("Game JavaScript block not found")
           Path("/tmp/block-blast.js").write_text(match.group(1))

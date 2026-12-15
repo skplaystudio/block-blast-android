@@ -646,7 +646,7 @@ function advanceCombo(streak,miss,linesCleared){
 }
 function updateComboBadge(){
  const badge=$("comboBadge"),level=$("comboLevel");if(!badge||!level)return;
- if(streak>1&&!over){level.textContent="x"+streak;badge.classList.add("show");}
+ if(streak>0&&!over){level.textContent="x"+streak;badge.classList.add("show");}
  else badge.classList.remove("show");
 }
 /* ===== AD CONFIG: paste your links / snippets here ===== */

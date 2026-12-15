@@ -474,7 +474,7 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
 /* ===== Original-style scoring + combo presentation: all tuning values live here ===== */
 const SCORE_CONFIG={
   PLACE_PER_CELL:1,
-  COMBO_GRACE_MOVES:0,
+  COMBO_GRACE_MOVES:4,
   CLEAR_BONUS_TABLE:{
     "1":{4:111,5:201,6:234,7:267,8:300,16:226},
     "4":{9:6926}
@@ -506,7 +506,9 @@ function movePoints(cellsInPiece,linesCleared,streak,perfectClear=false){
  return Math.max(0,cellsInPiece|0)*SCORE_CONFIG.PLACE_PER_CELL+clearBonus(linesCleared,streak,perfectClear);
 }
 function advanceCombo(streak,miss,linesCleared){
- return linesCleared>0?{streak:(streak|0)+1,miss:0}:{streak:0,miss:0};
+ if(linesCleared>0)return {streak:(streak|0)+1,miss:0};
+ const nextMiss=(miss|0)+1;
+ return nextMiss>=SCORE_CONFIG.COMBO_GRACE_MOVES?{streak:0,miss:0}:{streak:streak|0,miss:nextMiss};
 }
 function findFullLines(board){
  const rows=[],cols=[];

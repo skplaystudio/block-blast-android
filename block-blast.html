@@ -1623,6 +1623,7 @@ function showBoardMilestone(emptyPercent,perfectClear){
 function place(p,r0,c0){
   if(over||!p||p.used)return;
   busy=true;
+  try{
   for(const [r,c] of p.shape)grid[r0+r][c0+c]=p.color;
   p.used=true;
   if(Array.isArray(pieces)&&pieces.length===3&&pieces.every(piece=>piece.used)){newTray();sfx("refill")}
@@ -1666,6 +1667,12 @@ function place(p,r0,c0){
     if(previousStreak>0){const br=boardEl.getBoundingClientRect();popText("Combo lost",br.left+br.width/2,br.top+br.height/2,22)}
     updateScoreVisuals(score,0);
     next();
+  }
+}
+  }catch(error){
+    try{next()}catch(recoveryError){void 0;}
+  }finally{
+    busy=false;
   }
 }
 function next(){

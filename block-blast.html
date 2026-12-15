@@ -1077,27 +1077,48 @@ function bbApplyAdminContent(docs){
 }
 async function loadAdminContent(){
  let cached={};
- try{const value=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"null");if(value&&typeof value==="object"&&!Array.isArray(value))cached=value}catch(error){void 0;}
- let docs={...cached};if(Object.keys(docs).length){bbApplyAdminContent(docs);bbSetRemoteStatus("cache")}
+ try{
+  const value=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"null");
+  if(value&&typeof value==="object"&&!Array.isArray(value))cached=value;
+ }catch(error){void 0;}
+ let docs={...cached};
+ if(Object.keys(docs).length){bbApplyAdminContent(docs);bbSetRemoteStatus("cache")}
  const ids=["privacy","terms","about","licenses","contact","share","social","visibility","ads"];
- let succeeded=0,failed=0;const failures={};
+ let succeeded=0,failed=0;
+ const failures={};
  await Promise.all(ids.map(async id=>{
   const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/content/"+id+"?key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
   try{
-   const response=await bbFetchWithTimeout(url,{method:"GET",cache:"no-store"}),body=await response.text();
+   const response=await bbFetchWithTimeout(url,{method:"GET",cache:"no-store"});
+   const body=await response.text();
    if(response.status===404){docs[id]={};succeeded++;return}
    if(!response.ok)throw new Error("HTTP "+response.status+" "+body.slice(0,700));
-   let parsed;try{parsed=JSON.parse(body)}catch(error){throw new Error("Invalid JSON for content/"+id+": "+body.slice(0,500))}
+   let parsed;
+   try{parsed=JSON.parse(body)}catch(error){throw new Error("Invalid JSON for content/"+id+": "+body.slice(0,500))}
    if(!parsed||typeof parsed!=="object"||!String(parsed.name||"").includes("/documents/content/"+id)||(parsed.fields!=null&&(typeof parsed.fields!=="object"||Array.isArray(parsed.fields))))throw new Error("Unexpected Firestore document shape for content/"+id);
-   docs[id]=bbDecodeContentDocument(parsed);succeeded++;
-  }catch(error){failed++;failures[id]=String(error&&error.message||error);void 0;
+   docs[id]=bbDecodeContentDocument(parsed);
+   succeeded++;
+  }catch(error){
+   failed++;
+   failures[id]=String(error&&error.message||error);
+  }
+ }));
  if(succeeded){
-  try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(error){void 0;if(failed){const msg="Some content settings failed ("+failed+" of "+ids.length+")";BB_REMOTE_ERRORS.content=msg;bbSetRemoteStatus("server",msg)}else{bbRemoteSuccess("content");bbSetRemoteStatus("server")}
-  void 0;return failed===0;
+  try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(error){void 0;}
+  if(failed){
+   const msg="Some content settings failed ("+failed+" of "+ids.length+")";
+   BB_REMOTE_ERRORS.content=msg;
+   bbSetRemoteStatus("server",msg);
+  }else{
+   bbRemoteSuccess("content");
+   bbSetRemoteStatus("server");
+  }
+  return failed===0;
  }
  const details=ids.map(id=>id+": "+(failures[id]||"request failed")).slice(0,3).join(" | ");
  const error=new Error("All "+ids.length+" Firestore content documents failed. "+details);
- bbRemoteError("Firestore content refresh failed",error,"content");return false;
+ bbRemoteError("Firestore content refresh failed",error,"content");
+ return false;
 }
 async function bbRefreshRemoteContent(){
  const results=await Promise.allSettled([loadAdminContent(),bbLoadSocialLinks(),bbLoadPromotedApps()]);

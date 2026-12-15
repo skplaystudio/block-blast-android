@@ -89,6 +89,20 @@ body{
 .pop .cn{display:inline-block;margin-left:8px;font-size:1.6em;color:#f7c04a;-webkit-text-stroke:5px #c4621b}
 .pop .cn.g{color:#b6ef4a;-webkit-text-stroke:5px #4b8a16}
 .pop.plus{color:#ffd24a;-webkit-text-stroke:4px #a85a00;font-weight:900}
+.combo-show{position:fixed;left:50%;top:50%;z-index:46;pointer-events:none;transform:translate(-50%,-50%) scale(.55);opacity:0;color:#fff;font-size:clamp(27px,7vw,40px);font-style:italic;font-weight:1000;white-space:nowrap;text-align:center;text-shadow:0 0 8px #fff,0 0 18px #ffc400,0 0 30px #ff9f00;animation:comboShow 1.25s cubic-bezier(.2,.85,.25,1) forwards}
+.combo-show b{font-size:1.55em;color:#ffe34d;margin-left:8px;text-shadow:0 0 8px #fff,0 0 20px #ffb300}
+.combo-show small{display:block;margin-top:2px;font-size:.48em;letter-spacing:1px;font-style:normal;color:#fff;text-shadow:0 0 8px #ffbf00}
+.combo-show small.epic{color:#61ff9b}.combo-show small.mega{color:#c68aff}
+.combo-bonus{position:fixed;left:50%;top:60%;z-index:47;pointer-events:none;transform:translate(-50%,0);font-size:25px;font-weight:1000;color:#ffe34d;text-shadow:0 0 8px #ffb300;animation:bonusFloat .7s ease-out forwards}
+@keyframes comboShow{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}22%,64%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.22)}}
+@keyframes bonusFloat{0%{opacity:0;transform:translate(-50%,0) scale(.8)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-110px) scale(.72)}}
+.pop.new-high{color:#ffe56d;-webkit-text-stroke:3px #a75a00}
+.high-score-banner{position:fixed;left:50%;top:22%;z-index:49;pointer-events:none;transform:translate(-50%,-50%);font-size:clamp(20px,6vw,34px);font-weight:1000;letter-spacing:2px;color:#ffe36b;text-shadow:0 0 12px #ff9c00;animation:highScore 1.5s ease-out forwards;white-space:nowrap}
+@keyframes highScore{0%{opacity:0;transform:translate(-50%,-35%) scale(.7)}15%,75%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-65%) scale(.9)}}
+.cell-rainbow{animation:cellRainbow .6s ease-out forwards}
+@keyframes cellRainbow{0%{opacity:1;transform:scale(1);filter:brightness(1)}45%{opacity:1;transform:scale(1.08);filter:brightness(1.8)}100%{opacity:0;transform:scale(.72);filter:brightness(2)}}
+#board .laser{animation-duration:.6s}
+#board .lframe{animation-duration:.6s}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.15)}
   100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
 #toast{position:fixed;left:50%;top:36%;z-index:60;pointer-events:none;padding:12px 28px;border-radius:999px;font-weight:900;font-size:24px;
@@ -1542,15 +1556,15 @@ function snapBack(d){
 }
 
 // ---- Gameplay ----
-function animateScore(to){ // RAF count-up stays bounded even for very large combo jumps
+function animateScore(to,duration){ // deterministic count-up; every run snaps to its exact total
   cancelAnimationFrame(scoreRaf);
   const el=$("score"),from=shown,t0=performance.now(),delta=Math.abs(to-from);
-  const dur=Math.min(TIMING.scoreCountUpMax,Math.max(220,200+Math.log10(delta+1)*80));
-  el.animate([{transform:"scale(1)"},{transform:"scale(1.12)",offset:.4},{transform:"scale(1)"}],{duration:260,easing:"ease-out"});
+  const dur=duration||Math.min(SCORE_CONFIG.ANIMATION_MS.SCORE_MAX,Math.max(SCORE_CONFIG.ANIMATION_MS.SCORE_MIN,600+Math.log10(delta+1)*110));
+  el.animate([{transform:"scale(1)"},{transform:"scale(1.12)",offset:.4},{transform:"scale(1)"}],{duration:280,easing:"ease-out"});
   updateScoreVisuals(to);
   if(to<=from){shown=to;el.textContent=to;return}
-  const step=t=>{const k=Math.min(1,(t-t0)/dur);shown=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));
-    el.textContent=shown;if(k<1)scoreRaf=requestAnimationFrame(step)};
+  const step=t=>{const k=Math.min(1,(t-t0)/dur);shown=k===1?to:Math.round(from+(to-from)*k);
+    el.textContent=shown;if(k<1)scoreRaf=requestAnimationFrame(step);else{shown=to;el.textContent=to}};
   scoreRaf=requestAnimationFrame(step);
 }
 function shake(){
@@ -1560,11 +1574,25 @@ function shake(){
 function glowBoard(){ // opacity-only flash of a pre-rendered glow layer
   glowEl.animate([{opacity:0},{opacity:1,offset:.3},{opacity:0}],{duration:600,easing:"ease-out"});
 }
+function showHighScore(){
+  if(newBestRun)return;newBestRun=true;
+  const d=document.createElement("div");d.className="high-score-banner";d.textContent="NEW HIGH SCORE";
+  document.body.appendChild(d);later(()=>d.remove(),SCORE_CONFIG.ANIMATION_MS.HIGH_SCORE);
+  confetti(28);
+}
 function setScore(v){
   score=v;animateScore(score);
-  if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
-  $("best").textContent=best;
-  save(); // checkpoint current score, board and remaining pieces after every score change
+  if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}$("best").textContent=best;showHighScore()}
+  else $("best").textContent=best;
+  save(); // local-only checkpoint after every score change
+}
+function setPlacementScore(v){score=v;if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}$("best").textContent=best;showHighScore()}else $("best").textContent=best;animateScore(score,240);save()}
+function addClearBonus(bonus){
+ if(!bonus)return;
+ // Bonus is committed once, only after the line-clear visual finishes.
+ setScore(score+bonus);
+ const el=document.createElement("div");el.className="combo-bonus";el.textContent="+"+bonus;
+ document.body.appendChild(el);later(()=>el.remove(),SCORE_CONFIG.ANIMATION_MS.BONUS_POPUP);
 }
 function cellPos(i,br){ // centre of a board cell from one cached board rect
   const step=cell+gap,bw=boardEl.clientLeft;
@@ -2175,11 +2203,12 @@ function openPause(){if(busy||over||reviveOpen||drag||tutorial)return;busy=true;
 function closePause(){homeOpen=false;busy=false;$("pause").classList.remove("show")}
 
 // ---- Effects: hard-capped, self-cleaning ----
-const MAX_PARTS=100,MAX_POPS=5;
+const MAX_PARTS=40,MAX_POPS=5;
 let parts=[],raf=0;const pops=[];
 function addPart(p){if(parts.length<MAX_PARTS)parts.push(p)}
 function kick(){if(!raf)raf=requestAnimationFrame(tick)}
 function burst(x,y,color,n){
+  n=Math.min(n,40-parts.length);
   for(let i=0;i<n;i++){
     const a=Math.random()*Math.PI*2,s=2+Math.random()*4;
     addPart({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,life:1,size:2+Math.random()*3,color,w:0});
@@ -2211,8 +2240,8 @@ function tick(){
   else{raf=0;ctx.clearRect(0,0,W,H)}
 }
 const CONFETTI=["#f6c445","#f08fa0","#8ec7e8","#ffffff","#ff7a45","#7be07a"];
-function confetti(n){ // lightweight spinning confetti sprayed up from the board centre (max 28 per call)
-  n=Math.min(n,28);
+function confetti(n){ // lightweight spinning confetti sprayed up from the board centre (global cap 40)
+  n=Math.min(n,40-parts.length);
   const b=boardEl.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;
   for(let i=0;i<n;i++){
     const a=-Math.PI/2+(Math.random()-.5)*Math.PI*1.2,s=4+Math.random()*7;
@@ -2223,10 +2252,10 @@ function confetti(n){ // lightweight spinning confetti sprayed up from the board
   kick();
 }
 const LC=["#35e0ff","#ff8a3d","#5dff6a","#b46bff","#ff7a95"];
-function lasers(rows,cols){ // coloured glow frame + beam over every cleared row / column; removed when finished
+function lasers(rows,cols){ // rainbow borders and travelling light streaks; nodes self-remove
   const step=cell+gap,len=N*cell+(N-1)*gap,t=Math.max(4,Math.round(cell*.1));let k=Math.floor(Math.random()*LC.length);
-  const mk=(css,cls,col)=>{const d=document.createElement("div");d.className=cls;d.style.cssText=css+";--lc:"+col;
-    d.addEventListener("animationend",()=>d.remove(),{once:true});boardEl.appendChild(d)};
+  const mk=(css,cls,col,vertical=false)=>{const d=document.createElement("div");d.className=cls;d.style.cssText=css+";--lc:"+col;
+    d.addEventListener("animationend",()=>d.remove(),{once:true});later(()=>{if(d.isConnected)d.remove()},650);boardEl.appendChild(d)};
   rows.forEach(r=>{const col=LC[k++%LC.length];
     mk(`left:${pad}px;top:${pad+r*step+cell/2-t/2}px;width:${len}px;height:${t}px`,"laser",col);
     mk(`left:${pad-2}px;top:${pad+r*step-2}px;width:${len+4}px;height:${cell+4}px`,"lframe",col)});

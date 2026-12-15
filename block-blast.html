@@ -1591,7 +1591,7 @@ function validPointerPoint(e){
 function startDrag(e,i,el,captureTarget){
   if(busy||over||pieces[i].used||drag||!validPointerPoint(e))return;
   if(e.cancelable)e.preventDefault();
-  finishSnap();sfx('pick');
+  finishSnap();try{sfx('pick')}catch(err){console.warn('[Block Blast] pick sound skipped',err)};
   const p=pieces[i],touch=e.pointerType!=="mouse";
   ghostEl.innerHTML="";
   const g=pieceGrid(p,cell,"gc");g.className="gwrap";g.style.gap=gap+"px";ghostEl.appendChild(g);
@@ -1686,7 +1686,8 @@ function dropIn(d){ // short glide into the target cells, then place immediately
   ghostEl.style.transition="transform "+TIMING.dropGlide+"ms ease-out";
   ghostEl.style.transform=`translate3d(${x}px,${y}px,0)`;
   later(()=>{
-    sfx('place');ghostEl.style.display="none";ghostEl.style.transition="";
+    try{sfx('place')}catch(err){console.warn('[Block Blast] place sound skipped',err)}
+    ghostEl.style.display="none";ghostEl.style.transition="";
     if(g!==gid)return;
     try{place(d.p,d.cr,d.cc)}
     catch(err){

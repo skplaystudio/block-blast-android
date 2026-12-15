@@ -2335,7 +2335,7 @@ document.addEventListener("contextmenu",e=>e.preventDefault());
 let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();if(!drag){renderTray()}},120)});
 // Explicit, guarded API for code outside this game IIFE. Keep game internals private.
 window.BBGame={
- openPause:()=>{try{openPause()}catch(e){void 0;return AU.on}catch(e){return false}},
+ openPause:()=>{try{openPause();return true}catch(e){return false}},
  isSoundOn:()=>!!AU.on,
  save:()=>{try{save();return true}catch(e){return false}},
  restart:()=>{try{start(true);return true}catch(e){return false}},

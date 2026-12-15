@@ -764,7 +764,7 @@ async function bbLoadSocialLinks(){
    .sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
   BB_SOCIAL_LINKS=items;
   const savedAt=Date.now();
-  try{localStorage.setItem(BB_SOCIAL_LINKS_CACHE_KEY,JSON.stringify({items,updatedAt:savedAt}))}catch(error){void 0;bbRemoteSuccess("social_links");bbSetSocialStatus("server");
+  try{localStorage.setItem(BB_SOCIAL_LINKS_CACHE_KEY,JSON.stringify({items,updatedAt:savedAt}))}catch(error){void 0;}bbRemoteSuccess("social_links");bbSetSocialStatus("server");
   void 0;
   return true;
  }catch(error){
@@ -778,11 +778,11 @@ async function bbLoadSocialLinks(){
 function skRenderSocialLinks(info){bbRenderSocialLinks();}
 
 async function bbLoadPromotedApps(){
- try{const cached=JSON.parse(localStorage.getItem(BB_APPS_CACHE_KEY)||"null");if(Array.isArray(cached)){BB_PROMOTED_APPS=cached;bbRenderPromotedApps();}}catch(error){void 0;
+ try{const cached=JSON.parse(localStorage.getItem(BB_APPS_CACHE_KEY)||"null");if(Array.isArray(cached)){BB_PROMOTED_APPS=cached;bbRenderPromotedApps();}}catch(error){void 0;}
  try{
   const response=await bbFetchWithTimeout(url,{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status+" "+(await response.text()).slice(0,500));
   const data=await response.json(),apps=Array.isArray(data.documents)?data.documents.map(bbAppFromFirestore):[];
-  BB_PROMOTED_APPS=apps;try{localStorage.setItem(BB_APPS_CACHE_KEY,JSON.stringify(apps))}catch(error){void 0;bbRemoteSuccess("apps");bbSetRemoteStatus("server");return true;
+  BB_PROMOTED_APPS=apps;try{localStorage.setItem(BB_APPS_CACHE_KEY,JSON.stringify(apps))}catch(error){void 0;}bbRemoteSuccess("apps");bbSetRemoteStatus("server");return true;
  }catch(error){bbRemoteError("Firestore apps refresh failed",error,"apps");bbRenderPromotedApps();return false}
 }
 let SK_CONFIG={};

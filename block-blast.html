@@ -1580,16 +1580,20 @@ function finishSnap(){ // end any running snap-back animation right away
   if(snapEl){snapEl.classList.remove("lifted");snapEl=null}
   ghostEl.style.transition="";ghostEl.style.display="none";
 }
+function validPointerPoint(e){
+  const x=Number(e&&e.clientX),y=Number(e&&e.clientY);
+  return Number.isFinite(x)&&Number.isFinite(y)&&e.pointerId!==undefined;
+}
 function startDrag(e,i,el){
-  if(busy||over||pieces[i].used||drag)return;
-  e.preventDefault();
+  if(busy||over||pieces[i].used||drag||!validPointerPoint(e))return;
+  if(e.cancelable)e.preventDefault();
   finishSnap();sfx('pick');
   const p=pieces[i],touch=e.pointerType!=="mouse";
   ghostEl.innerHTML="";
   const g=pieceGrid(p,cell,"gc");g.className="gwrap";g.style.gap=gap+"px";ghostEl.appendChild(g);
-  ghostEl.style.display="block";
+  ghostEl.style.display="block";ghostEl.style.transition="none";
   const gw=p.w*cell+(p.w-1)*gap,gh=p.h*cell+(p.h-1)*gap;
-  drag={i,p,el,touch,gw,gh,lift:touch?125:gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false};
+  drag={i,p,el,touch,gw,gh,lift:touch?125:gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false,lastX:e.clientX,lastY:e.clientY};
   el.classList.add("lifted");
   try{trayEl.setPointerCapture(e.pointerId)}catch(_){}
   moveDrag(e.clientX,e.clientY);
@@ -1597,24 +1601,29 @@ function startDrag(e,i,el){
   window.addEventListener("pointerup",onUp,{capture:true});
   window.addEventListener("pointercancel",onCancel,{capture:true});
   window.addEventListener("blur",cancelActiveDrag);
+  document.addEventListener("visibilitychange",onDragVisibility);
 }
+function onDragVisibility(){if(document.hidden)cancelActiveDrag()}
 function onMove(e){
-  if(!drag||e.pointerId!==drag.id)return;
-  e.preventDefault();
+  if(!drag||e.pointerId!==drag.id||!validPointerPoint(e))return;
+  if(e.cancelable)e.preventDefault();
   moveDrag(e.clientX,e.clientY);
 }
 function moveDrag(x,y){
-  const d=drag;if(!d)return;
+  const d=drag;x=Number(x);y=Number(y);
+  if(!d||!Number.isFinite(x)||!Number.isFinite(y))return false;
+  d.lastX=x;d.lastY=y;
   const gl=x-d.gw/2,gt=y-d.lift-d.gh/2;
+  if(!Number.isFinite(gl)||!Number.isFinite(gt))return false;
   ghostEl.style.transform=`translate3d(${gl}px,${gt}px,0)`;
-  // Map the lifted ghost's top-left against the live rendered cell rectangles.
-  // This avoids stale board offsets and mismatches between CSS pixels and grid sizing.
   const first=cells[0]?.getBoundingClientRect(),second=cells[1]?.getBoundingClientRect(),below=cells[N]?.getBoundingClientRect();
-  if(!first||!second||!below){d.valid=false;clearPreview();return}
+  if(!first||!second||!below){d.valid=false;clearPreview();return false}
   const sx=second.left-first.left,sy=below.top-first.top;
-  if(!(sx>0&&sy>0)){d.valid=false;clearPreview();return}
+  if(!(Number.isFinite(sx)&&Number.isFinite(sy)&&sx>0&&sy>0)){d.valid=false;clearPreview();return false}
   const c=Math.round((gl-first.left)/sx),r=Math.round((gt-first.top)/sy);
+  if(!Number.isFinite(r)||!Number.isFinite(c)){d.valid=false;clearPreview();return false}
   if(r!==d.cr||c!==d.cc){d.cr=r;d.cc=c;showPreview()}
+  return true;
 }
 function applyPreview(next){
   for(const [i,k] of pv)if(next.get(i)!==k)cells[i].classList.remove(k);
@@ -1643,11 +1652,12 @@ function endDrag(){
   window.removeEventListener("pointerup",onUp,true);
   window.removeEventListener("pointercancel",onCancel,true);
   window.removeEventListener("blur",cancelActiveDrag);
+  document.removeEventListener("visibilitychange",onDragVisibility);
   try{if(drag&&trayEl.hasPointerCapture(drag.id))trayEl.releasePointerCapture(drag.id)}catch(_){}
 }
 function onUp(e){
   if(!drag||e.pointerId!==drag.id)return;
-  moveDrag(e.clientX,e.clientY);
+  if(validPointerPoint(e))moveDrag(e.clientX,e.clientY);
   endDrag();
   const d=drag;drag=null;
   if(d.valid)dropIn(d);
@@ -1662,10 +1672,11 @@ function cancelActiveDrag(){
   endDrag();const d=drag;drag=null;clearPreview();snapBack(d);
 }
 function dropIn(d){ // short glide into the target cells, then place immediately
+  const target=cells[d.cr*N+d.cc]?.getBoundingClientRect();
+  if(!target||!Number.isFinite(target.left)||!Number.isFinite(target.top)){clearPreview();snapBack(d);return}
   busy=true;const g=gid;
   d.el.classList.remove("lifted");d.el.classList.add("used");
-  const step=cell+gap;
-  const x=d.br.left+d.bw+pad+d.cc*step,y=d.br.top+d.bw+pad+d.cr*step;
+  const x=target.left,y=target.top;
   ghostEl.style.transition="transform "+TIMING.dropGlide+"ms ease-out";
   ghostEl.style.transform=`translate3d(${x}px,${y}px,0)`;
   later(()=>{

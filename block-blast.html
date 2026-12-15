@@ -64,14 +64,14 @@ body{
 /* ---------- tray ---------- */
 #tray{flex:none;width:100%;max-width:560px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:auto 0 auto;padding:0 6px}
 .slot{display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;min-width:0}
-.piece{display:grid;touch-action:none;cursor:grab;transition:opacity .08s}
+.piece{display:grid;touch-action:none;cursor:grab;transition:opacity .14s}
 .piece.used{visibility:hidden}
 .piece.lifted{opacity:.25}
 .piece.dim{opacity:.4;filter:grayscale(.6)}
 #ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50;display:none;
   filter:drop-shadow(0 8px 6px rgba(0,0,0,.45));transform-origin:0 0;will-change:transform;backface-visibility:hidden}
-.gwrap{display:grid;transform-origin:center center;animation:pickup .07s ease-out}
-@keyframes pickup{from{transform:scale(.78)}to{transform:scale(1)}}
+.gwrap{display:grid;transform-origin:center center;animation:pickup .12s ease-out}
+@keyframes pickup{from{transform:scale(.5)}to{transform:scale(1)}}
 /* ---------- bottom banner ---------- */
 #banner{flex:none;width:100%;height:62px;display:none;align-items:center;justify-content:center;overflow:hidden;background:#fff}
 #banner.show{display:flex}
@@ -89,8 +89,6 @@ body{
 .pop .cn{display:inline-block;margin-left:8px;font-size:1.6em;color:#f7c04a;-webkit-text-stroke:5px #c4621b}
 .pop .cn.g{color:#b6ef4a;-webkit-text-stroke:5px #4b8a16}
 .pop.plus{color:#ffd24a;-webkit-text-stroke:4px #a85a00;font-weight:900}
-#comboBadge{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 88px);z-index:48;display:none;align-items:center;gap:7px;transform:translateX(-50%);padding:7px 15px;border:2px solid #ffe08a;border-radius:999px;background:linear-gradient(180deg,#ffcf4d,#ed8b20);box-shadow:0 3px 0 #9f4c12,0 5px 12px #0005;color:#fff;font-size:17px;font-weight:1000;white-space:nowrap;text-shadow:0 2px 0 #9b4d12;pointer-events:none}
-#comboBadge.show{display:flex}#comboBadge b{font-size:22px;color:#fff7b0}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.15)}
   100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
 #toast{position:fixed;left:50%;top:36%;z-index:60;pointer-events:none;padding:12px 28px;border-radius:999px;font-weight:900;font-size:24px;
@@ -369,172 +367,6 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
   .home-actions{margin-top:4px}
 }
 
-
-/* Restore compact stacked home buttons; preserve original button colors */
-.home-actions{
-  display:grid;grid-template-columns:minmax(0,1fr);
-  width:min(78%,270px);max-width:270px;min-width:0;
-  margin:clamp(8px,1.5vh,13px) auto 0;
-  gap:8px;align-items:center;justify-items:stretch;
-}
-.home-action{
-  display:flex;align-items:center;justify-content:center;
-  width:100%;min-width:0;max-width:100%;
-  height:46px;min-height:44px;box-sizing:border-box;
-  padding:0 8px;white-space:nowrap;overflow:hidden;
-  line-height:1;font-size:clamp(16px,4.5vw,19px);
-  text-align:center;
-}
-#homeContinue{
-  white-space:nowrap;word-break:keep-all;overflow-wrap:normal;
-  font-size:clamp(11px,3.55vw,15px);
-  letter-spacing:-.25px;padding-left:5px;padding-right:5px;
-}
-@media(max-width:360px){
-  .home-actions{width:80%;max-width:250px;gap:7px;margin-top:8px}
-  .home-action{height:44px;min-height:44px}
-  #homeContinue{font-size:clamp(10.5px,3.35vw,12.5px);letter-spacing:-.35px}
-}
-@media(max-height:650px){
-  .home-actions{margin-top:6px;gap:6px}
-  .home-action{height:42px;min-height:42px}
-}
-
-
-/* Home crown/title/brand visual lift; multicolor lettering mirrors loading screen */
-.home-crown,.home-title,.home-brand{position:relative;top:-8px}
-.home-title{
-  width:100%;max-width:min(94%,380px);margin-left:auto;margin-right:auto;
-  font-size:clamp(27px,8.2vw,44px);font-weight:1000;
-  line-height:.96;letter-spacing:clamp(0px,.15vw,.6px);
-  text-align:center;text-shadow:0 4px 0 rgba(0,0,0,.28),0 5px 0 #24365d;
-  white-space:normal;
-}
-.home-title>div{display:block;width:100%;white-space:nowrap}
-.home-title>div+div{margin-top:0}
-.home-title span{display:inline-block;color:inherit;text-shadow:0 3px 0 rgba(0,0,0,.28)}
-.home-brand{margin-top:clamp(5px,1vh,9px);font-size:clamp(9px,2.9vw,14px);letter-spacing:clamp(.4px,.45vw,1.8px);white-space:nowrap}
-@media(max-width:360px){
- .home-title{font-size:clamp(25px,7.6vw,29px);max-width:96%}
- .home-brand{font-size:clamp(8px,2.55vw,9.5px);letter-spacing:.35px}
-}
-@media(max-height:650px){
- .home-crown,.home-title,.home-brand{top:-5px}
-}
-
-
-/* Fix inherited full-width span rule that clipped multicolor title to first letters */
-.home-title>div{
-  display:flex;flex-flow:row nowrap;align-items:center;justify-content:center;
-  width:100%;max-width:100%;white-space:nowrap;
-}
-.home-title>div>span{
-  display:inline-block!important;
-  flex:0 0 auto;
-  width:auto!important;min-width:0;
-  white-space:pre;
-  line-height:1;
-  color:inherit;
-  text-shadow:0 3px 0 rgba(0,0,0,.28),0 4px 0 #24365d;
-}
-
-
-/* Classic Block-Blast home composition: brand high, action stack lower */
-.home-main{
-  position:relative;display:block;flex:1 1 auto;min-height:0;width:100%;
-  padding:0!important;margin:0;text-align:center;overflow:hidden;
-}
-.home-crown{
-  position:absolute;top:clamp(5px,1.2vh,14px);left:50%;transform:translateX(-50%);
-  width:clamp(68px,18vw,94px);height:clamp(52px,14vw,72px);
-  margin:0;z-index:1;
-}
-.home-title{
-  position:absolute;top:clamp(62px,13vh,105px);left:50%;transform:translateX(-50%);
-  width:100%;max-width:min(96%,410px);margin:0;
-  font-size:clamp(32px,9.2vw,49px);font-weight:1000;line-height:.98;
-  letter-spacing:clamp(0px,.15vw,.7px);text-align:center;
-  text-shadow:0 4px 0 rgba(0,0,0,.28),0 5px 0 #24365d;
-}
-.home-title>div{
-  display:flex;flex-flow:row nowrap;align-items:center;justify-content:center;
-  width:100%;max-width:100%;white-space:nowrap;
-}
-.home-title>div>span{
-  display:inline-block!important;flex:0 0 auto;width:auto!important;min-width:0;
-  white-space:pre;line-height:1;
-  text-shadow:0 3px 0 rgba(0,0,0,.28),0 4px 0 #24365d;
-}
-.home-brand{
-  position:absolute;top:clamp(164px,28vh,208px);left:50%;transform:translateX(-50%);
-  width:100%;max-width:100%;margin:0;padding:0 8px;box-sizing:border-box;
-  font-size:clamp(9px,2.8vw,14px);letter-spacing:clamp(.3px,.45vw,1.6px);
-  line-height:1.2;text-align:center;white-space:nowrap;
-}
-.home-actions{
-  position:absolute;left:50%;bottom:clamp(16px,3.5vh,32px);transform:translateX(-50%);
-  display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;align-items:center;
-  width:min(78%,280px);max-width:280px;min-width:0;
-  margin:0;padding:0;gap:clamp(8px,1.4vh,12px);
-}
-.home-action{
-  display:flex;align-items:center;justify-content:center;
-  width:100%;min-width:0;max-width:100%;height:clamp(44px,6.2vh,50px);
-  min-height:44px;box-sizing:border-box;padding:0 8px;
-  white-space:nowrap;overflow:hidden;line-height:1;
-  border-radius:12px;
-}
-#homeContinue{
-  white-space:nowrap;word-break:keep-all;overflow-wrap:normal;
-  font-size:clamp(11px,3.45vw,15px);letter-spacing:-.25px;
-}
-#homeMoreGames{display:none!important}
-#homeBanner{margin-bottom:env(safe-area-inset-bottom)}
-@media(max-width:360px){
-  .home-title{font-size:clamp(29px,8.7vw,34px);max-width:98%}
-  .home-brand{font-size:clamp(8px,2.45vw,9.5px);letter-spacing:.2px}
-  .home-actions{width:80%;max-width:252px}
-  #homeContinue{font-size:clamp(10px,3.2vw,12px);letter-spacing:-.35px}
-}
-@media(max-height:650px){
-  .home-crown{top:3px;width:58px;height:46px}
-  .home-title{top:49px;font-size:clamp(27px,7.5vw,37px)}
-  .home-brand{top:clamp(113px,23vh,143px);font-size:clamp(8px,2.5vw,11px)}
-  .home-actions{bottom:10px;gap:6px}
-  .home-action{height:42px;min-height:42px}
-}
-@media(max-height:560px){
-  .home-crown{top:1px;width:48px;height:38px}
-  .home-title{top:39px;font-size:clamp(24px,6.8vw,32px)}
-  .home-brand{top:clamp(91px,19vh,112px)}
-  .home-actions{bottom:5px;gap:5px}
-}
-
-
-/* Home subtitle and centered action stack refinement */
-.home-brand{
-  top:clamp(146px,23vh,184px)!important;
-  color:#d9f2ff!important;
-  font-weight:900!important;
-  text-shadow:0 2px 0 rgba(0,0,0,.32),0 0 8px rgba(90,190,255,.22);
-  letter-spacing:clamp(1px,.55vw,2px)!important;
-  font-size:clamp(11px,3.2vw,15px)!important;
-}
-.home-actions{
-  top:52%!important;bottom:auto!important;
-  transform:translate(-50%,-50%)!important;
-  margin:0!important;
-  gap:clamp(8px,1.4vh,12px)!important;
-}
-@media(max-height:650px){
-  .home-brand{top:clamp(112px,22vh,138px)!important}
-  .home-actions{top:55%!important}
-}
-@media(max-height:560px){
-  .home-brand{top:clamp(94px,20vh,112px)!important}
-  .home-actions{top:57%!important}
-}
-
 </style>
 </head>
 <body>
@@ -545,13 +377,12 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
     <button id="gear" aria-label="Settings"><span data-gear></span><u></u></button>
   </div>
   <div id="board"></div>
-  <div id="comboBadge" aria-live="polite"><span>COMBO</span><b id="comboLevel">x2</b></div>
   <div id="tray"></div>
   <div id="banner"></div>
 </div>
 <div id="homeScreen" aria-label="Game Home Screen">
  <div class="home-top"><div class="home-best"><span data-crown></span><span>BEST <b id="homeBest">0</b></span></div><button id="homeGear" aria-label="Settings"><span data-gear></span></button></div>
- <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title"><div><span style="color:#ff5a5a">S</span><span style="color:#ffb400">U</span><span style="color:#4cd964">P</span><span style="color:#35c8ff">E</span><span style="color:#c58bff">R</span></div><div><span style="color:#c58bff">B</span><span style="color:#35c8ff">L</span><span style="color:#4cd964">O</span><span style="color:#ffb400">C</span><span style="color:#ff5a5a">K</span><span style="color:#ffb400"> </span><span style="color:#4cd964">B</span><span style="color:#35c8ff">L</span><span style="color:#c58bff">A</span><span style="color:#ffb400">S</span><span style="color:#ff5a5a">T</span></div></div><div class="home-brand">ADVENTURE MASTER</div>
+ <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title">SUPER<br><span>BLOCK BLAST</span></div><div class="home-brand">PRESENTS BY SK PLAY STUDIO</div><div class="home-record">BEST SCORE: <b id="homeBestInline">0</b></div>
  <div class="home-actions"><button class="home-action" id="homePlay">▶ &nbsp; PLAY</button><button class="home-action secondary" id="homeContinue" style="display:none">↻ &nbsp; CONTINUE</button><button class="home-action secondary" id="homeMoreGames">🎮 &nbsp; MORE GAMES <span class="app-count" id="homeMoreGamesCount">0</span></button></div></div>
  <div id="homePromoWrap"><div id="homePromoHeading">OUR APPS</div><div id="homePromoList" aria-label="Promoted apps"></div></div>
  <div id="homeBanner" aria-label="Advertisement"></div>
@@ -624,30 +455,23 @@ html.bb-intro,html.bb-intro body{width:100%;height:100%;min-height:100%;overflow
 
 // Production build: runtime errors are kept out of the player UI.
 /* ===== Tunable scoring and animation timings ===== */
-const SCORE={perCell:1,lineBase:[0,10,25,45,70],comboStep:5};
-const TIMING={clearDelay:65,blast:125,dropGlide:54,snapBack:50,popup:260,introRowStart:52,introRowStep:28,introBurstDelay:105,introFinishDelay:420,scoreCountUpMax:180};
+const SCORE={perCell:2,earlyLevels:[0,250,700,1400,2400,4000],stepAfter5:2000,stepAfter10:1100};
+const TIMING={clearDelay:150,blast:140,dropGlide:90,snapBack:100,popup:480,introRowStart:85,introRowStep:45,introBurstDelay:180,introFinishDelay:650,scoreCountUpMax:300};
 document.documentElement.style.setProperty("--blast-duration",TIMING.blast+"ms");
 document.documentElement.style.setProperty("--popup-duration",TIMING.popup+"ms");
 function comboPoints(n){
- n=Math.max(0,Math.floor(Number(n)||0));
- return n>1?(n-1)*SCORE.comboStep:0;
+ n=Math.floor(Number(n)||0);if(n<=0)return 0;
+ if(n<=5)return SCORE.earlyLevels[n]||0;
+ if(n<=10)return SCORE.earlyLevels[5]+(n-5)*SCORE.stepAfter5;
+ return SCORE.earlyLevels[5]+5*SCORE.stepAfter5+(n-10)*SCORE.stepAfter10;
 }
 function movePoints(cellsInPiece,linesCleared,streak){
- const cells=Math.max(0,cellsInPiece|0)*SCORE.perCell;
- if(linesCleared<=0)return cells;
- const base=SCORE.lineBase[Math.min(4,Math.max(1,linesCleared))]||0;
- return cells+base+comboPoints(streak);
+ return Math.max(0,cellsInPiece|0)*SCORE.perCell+(linesCleared>0?comboPoints(streak)*linesCleared:0);
 }
 function advanceCombo(streak,miss,linesCleared){
- streak=Math.max(0,streak|0);miss=Math.max(0,miss|0);
  if(linesCleared>0)return {streak:streak+1,miss:0};
- const nextMiss=miss+1;
- return nextMiss>=3?{streak:0,miss:0}:{streak,miss:nextMiss};
-}
-function updateComboBadge(){
- const badge=$("comboBadge"),level=$("comboLevel");if(!badge||!level)return;
- if(streak>0&&!over){level.textContent="x"+streak;badge.classList.add("show");}
- else badge.classList.remove("show");
+ if(streak>0){miss++;if(miss>=3)return {streak:0,miss:0};}
+ return {streak,miss};
 }
 /* ===== AD CONFIG: paste your links / snippets here ===== */
 const AD_CONFIG={
@@ -1283,10 +1107,7 @@ const SHAPES=[
 // Resolve large-shape IDs from actual cell geometry, not fragile hard-coded indexes.
 const BIG_SHAPE_IDS=SHAPES.map((shape,index)=>({shape,index})).filter(({shape})=>{
   const h=Math.max(...shape.map(([r])=>r))+1,w=Math.max(...shape.map(([,c])=>c))+1;
-  const straight=(h===1||w===1)&&shape.length>=3;
-  const largerForm=shape.length>=5&&(h>=3||w>=3);
-  const largeBlock=(h===3&&w===3&&shape.length===9)||(h===2&&w===4&&shape.length===8);
-  return straight||largerForm||largeBlock;
+  return (h===3&&w===3&&shape.length===9)||(h===2&&w===4&&shape.length===8);
 }).map(item=>item.index);
 const $=id=>document.getElementById(id);
 const boardEl=$("board"),trayEl=$("tray"),ghostEl=$("ghost"),overEl=$("over"),reviveEl=$("revive"),bannerEl=$("banner"),homeBannerEl=$("homeBanner"),toastEl=$("toast"),topEl=$("top");
@@ -1346,7 +1167,7 @@ function updateScoreVisuals(value){
 function applySaved(d){ // call after start(false): put the saved game back exactly as it was
   grid=d.g.map(r=>r.map(i=>i<0?null:COLORS[i]));
   pieces=d.p.map(q=>{const p=makePiece(SHAPES[q.s]);p.color=COLORS[q.c];p.used=!!q.u;return p});
-  score=d.sc;shown=score;streak=d.st|0;miss=d.ms|0;updateComboBadge();
+  score=d.sc;shown=score;streak=d.st|0;miss=d.ms|0;
   revivesRemaining=Math.max(0,Math.min(AD_CONFIG.maxRevives,d.rr|0));revivesUsed=d.ru|0;
   $("score").textContent=score;updateScoreVisuals(score);
   if(score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
@@ -1507,12 +1328,11 @@ function fallbackDealTray(){
   return out;
 }
 function newTray(){
-  // Rebuild and render the next three pieces synchronously; never wait on clear FX.
   let selected=null;
   try{
     const masks=dealBoardMasks(grid),memo=new Map();
     // About 25% of eligible rounds deliberately include a large 2x4 or 3x3.
-    if(BIG_SHAPE_IDS.length&&Math.random()<0.42){
+    if(BIG_SHAPE_IDS.length&&Math.random()<0.25){
       for(let attempt=0;attempt<120&&!selected;attempt++){
         const bigId=BIG_SHAPE_IDS[Math.floor(Math.random()*BIG_SHAPE_IDS.length)];
         const ids=shuffledTrayIds(bigId);
@@ -1557,16 +1377,8 @@ function renderTray(){
     el.classList.add("piece");el.style.gap="1px";
     if(p.used)el.classList.add("used");
     slot.appendChild(el);trayEl.appendChild(slot);p.el=el;
-    slot.addEventListener("pointerdown",e=>{
-      const index=pieces.indexOf(p);
-      if(index>=0)startDrag(e,index,p.el,slot);
-    },{passive:false});
   });
   updateDim();
-  // Android WebView fallback: some touch paths fail to deliver pointerdown
-  // to the bottom tray. Keep pointer events as primary; use touch events only
-  // when no pointer drag has already started.
-  trayEl.addEventListener("touchstart",onTrayTouchStart,{passive:false});
 }
 function canPlace(p,r0,c0){
   for(const [r,c] of p.shape){
@@ -1590,94 +1402,43 @@ function finishSnap(){ // end any running snap-back animation right away
   if(snapEl){snapEl.classList.remove("lifted");snapEl=null}
   ghostEl.style.transition="";ghostEl.style.display="none";
 }
-function validPointerPoint(e){
-  const x=Number(e&&e.clientX),y=Number(e&&e.clientY);
-  return Number.isFinite(x)&&Number.isFinite(y)&&e.pointerId!==undefined;
-}
-function startDrag(e,i,el,captureTarget){
-  if(busy||over||pieces[i].used||drag||!validPointerPoint(e))return;
-  if(e.cancelable)e.preventDefault();
-  finishSnap();try{sfx('pick')}catch(err){console.warn('[Block Blast] pick sound skipped',err)};
-  const p=pieces[i],touch=e.pointerType!=="mouse";
+function startDrag(e,i,el){
+  if(busy||over||pieces[i].used||drag)return;
+  e.preventDefault();
+  finishSnap();
+  sfx('pick');
+  const p=pieces[i];
+  const touch=e.pointerType!=="mouse";
   ghostEl.innerHTML="";
-  const g=pieceGrid(p,cell,"gc");g.className="gwrap";g.style.gap=gap+"px";ghostEl.appendChild(g);
-  ghostEl.style.display="block";ghostEl.style.transition="none";
+  const g=pieceGrid(p,cell,"gc"); // built once per drag, never per frame
+  g.className="gwrap";g.style.gap=gap+"px";
+  ghostEl.appendChild(g);
+  ghostEl.style.display="block";
   const gw=p.w*cell+(p.w-1)*gap,gh=p.h*cell+(p.h-1)*gap;
-  drag={i,p,el,captureTarget:captureTarget||el.parentElement,touch,gw,gh,lift:touch?125:gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false,lastX:e.clientX,lastY:e.clientY};
+  drag={i,p,el,touch,gw,gh,lift:touch?75:gh/2+6,id:e.pointerId,cr:-1,cc:-1,valid:false,
+    br:boardEl.getBoundingClientRect(),bw:boardEl.clientLeft}; // board rect cached once -> no layout reads while moving
   el.classList.add("lifted");
-  try{drag.captureTarget.setPointerCapture(e.pointerId)}catch(_){}
   moveDrag(e.clientX,e.clientY);
-  window.addEventListener("pointermove",onMove,{passive:false,capture:true});
-  window.addEventListener("pointerup",onUp,{capture:true});
-  window.addEventListener("pointercancel",onCancel,{capture:true});
-  window.addEventListener("blur",cancelActiveDrag);
-  if(drag.captureTarget)drag.captureTarget.addEventListener("lostpointercapture",onLostCapture,{once:true});
-  document.addEventListener("visibilitychange",onDragVisibility);
+  window.addEventListener("pointermove",onMove,{passive:false});
+  window.addEventListener("pointerup",onUp);
+  window.addEventListener("pointercancel",onCancel);
 }
-let trayTouchId=null;
-function onTrayTouchStart(e){
-  if(drag||busy||over||!e.changedTouches||!e.changedTouches.length)return;
-  const t=e.changedTouches[0],slot=e.target.closest&&e.target.closest(".slot");
-  if(!slot||!trayEl.contains(slot))return;
-  const index=Array.from(trayEl.children).indexOf(slot);
-  if(index<0||!pieces[index]||pieces[index].used)return;
-  if(e.cancelable)e.preventDefault();
-  trayTouchId=t.identifier;
-  startDrag({clientX:t.clientX,clientY:t.clientY,pointerId:-1,pointerType:"touch",cancelable:false,preventDefault(){}},index,pieces[index].el,slot);
-  if(!drag){trayTouchId=null;return}
-  window.addEventListener("touchmove",onTrayTouchMove,{passive:false,capture:true});
-  window.addEventListener("touchend",onTrayTouchEnd,{passive:false,capture:true});
-  window.addEventListener("touchcancel",onTrayTouchCancel,{passive:false,capture:true});
-}
-function onTrayTouchMove(e){
-  if(!drag||trayTouchId===null)return;
-  const t=Array.from(e.changedTouches||[]).find(x=>x.identifier===trayTouchId);
-  if(!t)return;
-  if(e.cancelable)e.preventDefault();
-  moveDrag(t.clientX,t.clientY);
-}
-function onTrayTouchEnd(e){
-  if(!drag||trayTouchId===null)return;
-  const t=Array.from(e.changedTouches||[]).find(x=>x.identifier===trayTouchId);
-  if(!t)return;
-  if(e.cancelable)e.preventDefault();
-  trayTouchId=null;
-  window.removeEventListener("touchmove",onTrayTouchMove,true);
-  window.removeEventListener("touchend",onTrayTouchEnd,true);
-  window.removeEventListener("touchcancel",onTrayTouchCancel,true);
-  onUp({pointerId:-1,clientX:t.clientX,clientY:t.clientY});
-}
-function onTrayTouchCancel(){
-  if(trayTouchId===null)return;
-  trayTouchId=null;
-  window.removeEventListener("touchmove",onTrayTouchMove,true);
-  window.removeEventListener("touchend",onTrayTouchEnd,true);
-  window.removeEventListener("touchcancel",onTrayTouchCancel,true);
-  cancelActiveDrag();
-}
-function onDragVisibility(){if(document.hidden)cancelActiveDrag()}
-function onLostCapture(e){if(drag&&e.pointerId===drag.id)cancelActiveDrag()}
 function onMove(e){
-  if(!drag||e.pointerId!==drag.id||!validPointerPoint(e))return;
-  if(e.cancelable)e.preventDefault();
-  moveDrag(e.clientX,e.clientY);
+  if(!drag||e.pointerId!==drag.id)return;
+  e.preventDefault();
+  mvX=e.clientX;mvY=e.clientY;           // coalesce: at most one update per frame
+  if(!mvRaf)mvRaf=requestAnimationFrame(flushMove);
 }
+function flushMove(){mvRaf=0;if(drag)moveDrag(mvX,mvY)}
 function moveDrag(x,y){
-  const d=drag;x=Number(x);y=Number(y);
-  if(!d||!Number.isFinite(x)||!Number.isFinite(y))return false;
-  d.lastX=x;d.lastY=y;
+  const d=drag;
   const gl=x-d.gw/2,gt=y-d.lift-d.gh/2;
-  if(!Number.isFinite(gl)||!Number.isFinite(gt))return false;
-  ghostEl.style.transform=`translate3d(${gl}px,${gt}px,0)`;
-  const first=cells[0]?.getBoundingClientRect(),second=cells[1]?.getBoundingClientRect(),below=cells[N]?.getBoundingClientRect();
-  if(!first||!second||!below){d.valid=false;clearPreview();return false}
-  const sx=second.left-first.left,sy=below.top-first.top;
-  if(!(Number.isFinite(sx)&&Number.isFinite(sy)&&sx>0&&sy>0)){d.valid=false;clearPreview();return false}
-  const c=Math.round((gl-first.left)/sx),r=Math.round((gt-first.top)/sy);
-  if(!Number.isFinite(r)||!Number.isFinite(c)){d.valid=false;clearPreview();return false}
-  if(r!==d.cr||c!==d.cc){d.cr=r;d.cc=c;showPreview()}
-  return true;
+  ghostEl.style.transform=`translate3d(${gl}px,${gt}px,0)`; // GPU-composited
+  const br=d.br,step=cell+gap;
+  const c=Math.round((gl-br.left-d.bw-pad)/step),r=Math.round((gt-br.top-d.bw-pad)/step);
+  if(r!==d.cr||c!==d.cc){d.cr=r;d.cc=c;showPreview()} // preview only recomputed when the target cell changes
 }
+// Apply a new preview map by diffing against the old one: only changed cells are touched.
 function applyPreview(next){
   for(const [i,k] of pv)if(next.get(i)!==k)cells[i].classList.remove(k);
   for(const [i,k] of next)if(pv.get(i)!==k)cells[i].classList.add(k);
@@ -1685,14 +1446,15 @@ function applyPreview(next){
 }
 function clearPreview(){if(pv.size)applyPreview(new Map())}
 function showPreview(){
-  const d=drag;if(!d)return;
-  d.valid=canPlace(d.p,d.cr,d.cc);
+  const d=drag;d.valid=canPlace(d.p,d.cr,d.cc);
   if(!d.valid){clearPreview();return}
   const next=new Map(),key=new Set();
   for(const [r,c] of d.p.shape){
-    const idx=(d.cr+r)*N+d.cc+c;key.add(idx);next.set(idx,"p");
+    const idx=(d.cr+r)*N+d.cc+c;
+    key.add(idx);next.set(idx,"p");
     if(pv.get(idx)!=="p")setCol(cells[idx],d.p.color);
   }
+  // crisp hint: light up rows / columns this drop would complete
   const has=(r,c)=>grid[r][c]||key.has(r*N+c);
   for(let r=0;r<N;r++){let ok=true;for(let c=0;c<N;c++)if(!has(r,c)){ok=false;break}
     if(ok)for(let c=0;c<N;c++){const i=r*N+c;if(!key.has(i))next.set(i,"h")}}
@@ -1701,53 +1463,34 @@ function showPreview(){
   applyPreview(next);
 }
 function endDrag(){
-  window.removeEventListener("touchmove",onTrayTouchMove,true);
-  window.removeEventListener("touchend",onTrayTouchEnd,true);
-  window.removeEventListener("touchcancel",onTrayTouchCancel,true);
-  trayTouchId=null;
-  window.removeEventListener("pointermove",onMove,true);
-  window.removeEventListener("pointerup",onUp,true);
-  window.removeEventListener("pointercancel",onCancel,true);
-  window.removeEventListener("blur",cancelActiveDrag);
-  document.removeEventListener("visibilitychange",onDragVisibility);
-  try{if(drag&&drag.captureTarget){drag.captureTarget.removeEventListener("lostpointercapture",onLostCapture);if(drag.captureTarget.hasPointerCapture(drag.id))drag.captureTarget.releasePointerCapture(drag.id)}}catch(_){}
+  window.removeEventListener("pointermove",onMove);
+  window.removeEventListener("pointerup",onUp);
+  window.removeEventListener("pointercancel",onCancel);
+  cancelAnimationFrame(mvRaf);mvRaf=0;
 }
 function onUp(e){
   if(!drag||e.pointerId!==drag.id)return;
-  if(validPointerPoint(e))moveDrag(e.clientX,e.clientY);
+  moveDrag(e.clientX,e.clientY); // settle on the exact release position
   endDrag();
   const d=drag;drag=null;
   if(d.valid)dropIn(d);
   else{clearPreview();snapBack(d)}
 }
-function onCancel(e){
-  if(e&&e.pointerId!==undefined&&drag&&e.pointerId!==drag.id)return;
-  cancelActiveDrag();
-}
-function cancelActiveDrag(){
-  if(!drag)return;
-  endDrag();const d=drag;drag=null;clearPreview();snapBack(d);
-}
-function dropIn(d){ // short glide into the target cells, then place immediately
-  const target=cells[d.cr*N+d.cc]?.getBoundingClientRect();
-  if(!target||!Number.isFinite(target.left)||!Number.isFinite(target.top)){clearPreview();snapBack(d);return}
+function dropIn(d){ // glide the piece into its cells, then place it
   busy=true;const g=gid;
   d.el.classList.remove("lifted");d.el.classList.add("used");
-  const x=target.left,y=target.top;
+  const step=cell+gap;
+  const x=d.br.left+d.bw+pad+d.cc*step,y=d.br.top+d.bw+pad+d.cr*step;
   ghostEl.style.transition="transform "+TIMING.dropGlide+"ms ease-out";
   ghostEl.style.transform=`translate3d(${x}px,${y}px,0)`;
   later(()=>{
-    try{sfx('place')}catch(err){console.warn('[Block Blast] place sound skipped',err)}
-    ghostEl.style.display="none";ghostEl.style.transition="";
+    sfx('place');ghostEl.style.display="none";ghostEl.style.transition="";
     if(g!==gid)return;
-    try{place(d.p,d.cr,d.cc)}
-    catch(err){
-      console.error("[Block Blast] placement recovery",err);
-      busy=false;clearPreview();ghostEl.style.display="none";
-      if(Array.isArray(pieces)){pieces.forEach(piece=>{if(piece.el)piece.el.classList.toggle("used",piece.used)});updateDim()}
-      save();
-    }
+    place(d.p,d.cr,d.cc);
   },TIMING.dropGlide);
+}
+function onCancel(){
+  if(!drag)return;endDrag();const d=drag;drag=null;clearPreview();snapBack(d);
 }
 function snapBack(d){
   const r=d.el.getBoundingClientRect();
@@ -1763,7 +1506,7 @@ function snapBack(d){
 function animateScore(to){ // RAF count-up stays bounded even for very large combo jumps
   cancelAnimationFrame(scoreRaf);
   const el=$("score"),from=shown,t0=performance.now(),delta=Math.abs(to-from);
-  const dur=Math.min(TIMING.scoreCountUpMax,Math.max(140,130+Math.log10(delta+1)*48));
+  const dur=Math.min(TIMING.scoreCountUpMax,Math.max(220,200+Math.log10(delta+1)*80));
   el.animate([{transform:"scale(1)"},{transform:"scale(1.12)",offset:.4},{transform:"scale(1)"}],{duration:260,easing:"ease-out"});
   updateScoreVisuals(to);
   if(to<=from){shown=to;el.textContent=to;return}
@@ -1779,115 +1522,72 @@ function glowBoard(){ // opacity-only flash of a pre-rendered glow layer
   glowEl.animate([{opacity:0},{opacity:1,offset:.3},{opacity:0}],{duration:600,easing:"ease-out"});
 }
 function setScore(v){
-  const n=Number(v);
-  if(!Number.isFinite(n))return;
-  score=Math.max(0,Math.floor(n));
-  if(!tutorial&&score>best){
-    best=score;
-    try{localStorage.setItem(bestKey(),String(best))}catch(e){}
-  }
-  const scoreEl=$("score"),bestEl=$("best");
-  if(bestEl)bestEl.textContent=String(best);
-  // Commit a visible score immediately; animateScore is an optional enhancement.
-  if(scoreEl)scoreEl.textContent=String(score);
-  shown=score;
-  try{updateScoreVisuals(score)}catch(e){}
-  try{animateScore(score)}catch(err){
-    console.warn("[Block Blast] score animation skipped",err);
-    shown=score;if(scoreEl)scoreEl.textContent=String(score);
-  }
-  try{save()}catch(e){}
+  score=v;animateScore(score);
+  if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
+  $("best").textContent=best;
+  save(); // checkpoint current score, board and remaining pieces after every score change
 }
 function cellPos(i,br){ // centre of a board cell from one cached board rect
   const step=cell+gap,bw=boardEl.clientLeft;
   return [br.left+bw+pad+(i%N)*step+cell/2,br.top+bw+pad+Math.floor(i/N)*step+cell/2];
 }
 function place(p,r0,c0){
-  // Validate before mutating the board.
-  if(!p||p.used||!Number.isInteger(r0)||!Number.isInteger(c0)||!canPlace(p,r0,c0)){
-    busy=false;clearPreview();ghostEl.style.display="none";
-    if(p&&p.el)p.el.classList.remove("used","lifted");
-    updateDim();save();return;
-  }
   busy=true;
-  const g=gid;
   for(const [r,c] of p.shape)grid[r0+r][c0+c]=p.color;
   p.used=true;
-
-  // Keep committed blocks visible before any preview/clear animation.
-  paintBoard();
-
+  // Refill immediately on the final piece, without waiting for clear/combo animations.
+  if(Array.isArray(pieces)&&pieces.length===3&&pieces.every(piece=>piece.used)){
+    newTray();sfx('refill');
+  }
   let gained=p.shape.length*SCORE.perCell;
+  paintBoard();
+  // find full lines
   const rows=[],cols=[];
   for(let r=0;r<N;r++)if(grid[r].every(v=>v))rows.push(r);
-  for(let c=0;c<N;c++){
-    let full=true;
-    for(let r=0;r<N;r++)if(!grid[r][c]){full=false;break}
-    if(full)cols.push(c);
-  }
+  for(let c=0;c<N;c++){let ok=true;for(let r=0;r<N;r++)if(!grid[r][c]){ok=false;break}if(ok)cols.push(c)}
   const lines=rows.length+cols.length;
+  const g=gid,previousStreak=streak;
   const comboState=advanceCombo(streak,miss,lines);
   streak=comboState.streak;miss=comboState.miss;
-  try{updateComboBadge()}catch(e){console.warn("[Block Blast] combo badge",e)}
-
   if(lines){
-    const clearSet=new Set();
-    rows.forEach(r=>{for(let c=0;c<N;c++)clearSet.add(r*N+c)});
-    cols.forEach(c=>{for(let r=0;r<N;r++)clearSet.add(r*N+c)});
-    const clearCells=[...clearSet].map(i=>({i,color:grid[Math.floor(i/N)][i%N]}));
-    const br=boardEl.getBoundingClientRect();
+    const set=new Set();
+    rows.forEach(r=>{for(let c=0;c<N;c++)set.add(r*N+c)});
+    cols.forEach(c=>{for(let r=0;r<N;r++)set.add(r*N+c)});
+    // mono-colour lines stay in their colour, mixed lines flash rainbow
     let allMono=true;
-    rows.forEach(r=>{
-      const row=clearCells.filter(q=>Math.floor(q.i/N)===r).map(q=>q.color);
-      if(row.some(v=>v!==row[0]))allMono=false;
-    });
-    cols.forEach(c=>{
-      const col=clearCells.filter(q=>q.i%N===c).map(q=>q.color);
-      if(col.some(v=>v!==col[0]))allMono=false;
-    });
-    clearCells.forEach(({i,color})=>{
-      const rr=Math.floor(i/N),cc=i%N;
+    rows.forEach(r=>{const a=grid[r];if(!a.every(v=>v===a[0])){allMono=false;for(let c=0;c<N;c++)setCol(cells[r*N+c],RB[c%8])}});
+    cols.forEach(c=>{const a=grid.map(rw=>rw[c]);if(!a.every(v=>v===a[0])){allMono=false;for(let r=0;r<N;r++)setCol(cells[r*N+c],RB[r%8])}});
+    const br=boardEl.getBoundingClientRect();
+    set.forEach(i=>{
       cells[i].classList.add("blast");
-      if(!allMono)setCol(cells[i],RB[(rr+cc)%RB.length]);
       const [x,y]=cellPos(i,br);
-      try{burst(x,y,color&&color[0]?color[0]:"#ffffff",2)}catch(e){}
+      burst(x,y,grid[Math.floor(i/N)][i%N][0],2);
     });
-
     gained=movePoints(p.shape.length,lines,streak);
     const word=(lines>=4||streak>=6)?"Unstoppable!":lines===3?"Excellent!":lines===2?"Great!":(allMono?"Perfect!":"Good!");
     const cls={"Unstoppable!":"unst","Excellent!":"exc","Great!":"great","Perfect!":"perfect","Good!":""}[word];
     const cx=br.left+br.width/2,cy=br.top+br.height/2;
-    try{popText(word,cx,cy-28,word==="Good!"?34:40,cls)}catch(e){}
-    if(streak>1)try{popText('Combo<span class="cn"+(streak%2?" g":"")+">"+streak+"</span>',cx,cy+34,34,"",true)}catch(e){}
-    try{
-      const sr=$("score").getBoundingClientRect();
-      popText("+"+gained,sr.left+sr.width/2,sr.bottom+12,20,"plus");
-    }catch(e){}
-    if(lines>=3||streak>2)try{shake()}catch(e){}
-    try{lasers(rows,cols)}catch(e){}
-    try{glowBoard()}catch(e){}
-    try{confetti(10+lines*6+(streak>1?6:0))}catch(e){}
-    try{sfx("clear",streak,lines)}catch(e){}
-    try{say((lines>=4||streak>=6)?"Unstoppable":lines===3?"Excellent":lines===2?"Great":"Line clear")}catch(e){}
-
-    // Preserve the proven clear sequence: show the clear animation first,
-    // then remove the completed cells and redraw the board.
-    setScore(score+gained);
+    popText(word,cx,cy-28,word==="Good!"?34:40,cls);
+    if(streak>1)popText("Combo<span class=\"cn"+(streak%2?" g":"")+"\">"+streak+"</span>",cx,cy+34,34,"",true);
+    const sr=$("score").getBoundingClientRect();
+    popText("+"+gained,sr.left+sr.width/2,sr.bottom+12,20,"plus");
+    if(lines>=3||streak>2)shake();
+    lasers(rows,cols);glowBoard();
+    confetti(10+lines*6+(streak>1?6:0)+(word==="Perfect!"||word==="Unstoppable!"?10:0));
+    sfx("clear",streak,lines);
+    say(word.replace("!","")+(streak>1?". Combo "+streak:""));
+    setScore(score+gained); // score is updated before any game-over / revive check
     later(()=>{
-      if(g!==gid)return;
-      clearCells.forEach(({i})=>{grid[Math.floor(i/N)][i%N]=null});
-      save();
-      paintBoard();
-      try{next()}catch(err){console.error("[Block Blast] next-turn recovery",err);busy=false;save()}
+      if(g!==gid)return; // game was restarted during the blast
+      set.forEach(i=>{grid[Math.floor(i/N)][i%N]=null});
+      save(); // persist the board after the completed line clear, before the next tray step
+      paintBoard();next();
     },TIMING.clearDelay);
   }else{
-    if(streak===0)try{
-      const r=boardEl.getBoundingClientRect();
-      popText("Combo lost",r.left+r.width/2,r.top+r.height/2,24);
-    }catch(e){}
     gained=movePoints(p.shape.length,0,streak);
+    if(previousStreak>1&&streak===0){const br=boardEl.getBoundingClientRect();popText("Combo lost",br.left+br.width/2,br.top+br.height/2,24)}
     setScore(score+gained);
-    try{next()}catch(err){console.error("[Block Blast] next-turn recovery",err);busy=false;save()}
+    next();
   }
 }
 function next(){
@@ -2186,7 +1886,7 @@ function intro(){
   },TIMING.introRowStart+rowsN*TIMING.introRowStep+TIMING.introBurstDelay);
   later(()=>{if(g!==gid)return;trayEl.style.visibility="";busy=false;introActive=false;startMusic()},TIMING.introRowStart+(rowsN-1)*TIMING.introRowStep+TIMING.introFinishDelay);
 }
-function showHome(saved){const valid=saved&&Number(saved.sc)>0;homeSaved=valid?saved:null;document.documentElement.classList.remove("bb-intro");loadBest();$("homeBest").textContent=best;$("homeContinue").style.display=homeSaved?"block":"none";if(homeSaved)$("homeContinue").textContent="↻  CONTINUE · SCORE "+homeSaved.sc;document.body.classList.add("home");busy=false;homeOpen=false;stopMusic();initBanner();skRenderHomePromos();bbRenderPromotedApps()}
+function showHome(saved){const valid=saved&&Number(saved.sc)>0;homeSaved=valid?saved:null;document.documentElement.classList.remove("bb-intro");loadBest();$("homeBest").textContent=best;$("homeBestInline").textContent=best;$("homeContinue").style.display=homeSaved?"block":"none";if(homeSaved)$("homeContinue").textContent="↻  CONTINUE · SCORE "+homeSaved.sc;document.body.classList.add("home");busy=false;homeOpen=false;stopMusic();initBanner();skRenderHomePromos();bbRenderPromotedApps()}
 function leaveHome(){document.body.classList.remove("home");initBanner()}
 function beginNewGame(){leaveHome();homeSaved=null;start(true)}
 function continueSavedGame(){const saved=homeSaved;if(!saved)return;leaveHome();start(false);if(!applySaved(saved))start(true);homeSaved=null}
@@ -2499,7 +2199,11 @@ function popText(t,x,y,size,cls,html){
 document.querySelectorAll("[data-crown]").forEach(e=>{e.innerHTML=CROWN});
 document.querySelectorAll("[data-gear]").forEach(e=>{e.innerHTML=GEAR});
 document.querySelectorAll("[data-play]").forEach(e=>{e.innerHTML=PLAY});
-
+trayEl.addEventListener("pointerdown",e=>{ // delegated: works for every tray render
+  const s=e.target.closest?e.target.closest(".slot"):null;if(!s)return;
+  const i=Array.prototype.indexOf.call(trayEl.children,s);
+  if(i>=0&&pieces[i])startDrag(e,i,pieces[i].el);
+});
 $("again").addEventListener("click",playAgain);
 $("watchAd").addEventListener("click",onWatchAd);
 $("giveUp").addEventListener("click",giveUp);

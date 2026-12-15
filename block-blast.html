@@ -750,7 +750,7 @@ async function bbLoadSocialLinks(){
   if(Array.isArray(cached)){BB_SOCIAL_LINKS=cached;BB_SOCIAL_STATUS.updatedAt=0;}
   else if(cached&&Array.isArray(cached.items)){BB_SOCIAL_LINKS=cached.items;BB_SOCIAL_STATUS.updatedAt=Number(cached.updatedAt)||0;}
   if(Array.isArray(cached)||cached&&Array.isArray(cached.items)){BB_SOCIAL_STATUS.source="cache";bbRenderSocialLinks();bbSetSocialStatus("cache");}
- }catch(error){}
+ }catch(error){void 0;}
  try{
   const docs=[];let pageToken="",pages=0;
   do{
@@ -764,8 +764,8 @@ async function bbLoadSocialLinks(){
    .sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
   BB_SOCIAL_LINKS=items;
   const savedAt=Date.now();
-  try{localStorage.setItem(BB_SOCIAL_LINKS_CACHE_KEY,JSON.stringify({items,updatedAt:savedAt}))}catch(error){bbRemoteSuccess("social_links");bbSetSocialStatus("server");
-  
+  try{localStorage.setItem(BB_SOCIAL_LINKS_CACHE_KEY,JSON.stringify({items,updatedAt:savedAt}))}catch(error){void 0;bbRemoteSuccess("social_links");bbSetSocialStatus("server");
+  void 0;
   return true;
  }catch(error){
   const message=String(error&&error.message||error||"request failed");
@@ -778,11 +778,11 @@ async function bbLoadSocialLinks(){
 function skRenderSocialLinks(info){bbRenderSocialLinks();}
 
 async function bbLoadPromotedApps(){
- try{const cached=JSON.parse(localStorage.getItem(BB_APPS_CACHE_KEY)||"null");if(Array.isArray(cached)){BB_PROMOTED_APPS=cached;bbRenderPromotedApps();}}catch(error){
+ try{const cached=JSON.parse(localStorage.getItem(BB_APPS_CACHE_KEY)||"null");if(Array.isArray(cached)){BB_PROMOTED_APPS=cached;bbRenderPromotedApps();}}catch(error){void 0;
  try{
   const response=await bbFetchWithTimeout(url,{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status+" "+(await response.text()).slice(0,500));
   const data=await response.json(),apps=Array.isArray(data.documents)?data.documents.map(bbAppFromFirestore):[];
-  BB_PROMOTED_APPS=apps;try{localStorage.setItem(BB_APPS_CACHE_KEY,JSON.stringify(apps))}catch(error){bbRemoteSuccess("apps");bbSetRemoteStatus("server");return true;
+  BB_PROMOTED_APPS=apps;try{localStorage.setItem(BB_APPS_CACHE_KEY,JSON.stringify(apps))}catch(error){void 0;bbRemoteSuccess("apps");bbSetRemoteStatus("server");return true;
  }catch(error){bbRemoteError("Firestore apps refresh failed",error,"apps");bbRenderPromotedApps();return false}
 }
 let SK_CONFIG={};
@@ -970,7 +970,7 @@ function skRenderConfig(){
  const c=SK_CONFIG||{},promos=bbById("skPromoList"),links=bbById("skLinksList"),info=bbById("skInfoList");[promos,links,info].forEach(el=>{if(el)el.replaceChildren()});
  bbById("skTitle").textContent="More Settings";skRenderVersion();
  const asArray=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]),sorted=v=>asArray(v).filter(x=>x&&x.active!==false).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
- const addAction=(host,title,fn)=>{const row=skNode("div","sk-item"),left=skNode("div",""),b=skNode("b","",title),btn=skNode("button","btn ghost","Open");left.appendChild(b);btn.type="button";btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{fn()}catch(err){row.append(left,btn);host.appendChild(row)};
+ const addAction=(host,title,fn)=>{const row=skNode("div","sk-item"),left=skNode("div",""),b=skNode("b","",title),btn=skNode("button","btn ghost","Open");left.appendChild(b);btn.type="button";btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{fn()}catch(err){void 0;row.append(left,btn);host.appendChild(row)};
  skRenderPromotedAppsSettings(); // Social Links are rendered only from the Firestore social_links collection.
  if(skIsVisible("showContact"))addAction(links,"Contact Us",()=>skOpenPolicy("contact"));
  if(skIsVisible("showShare"))addAction(info,"Share with Friends",()=>skShareWithFriends());
@@ -1077,7 +1077,7 @@ function bbApplyAdminContent(docs){
 }
 async function loadAdminContent(){
  let cached={};
- try{const value=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"null");if(value&&typeof value==="object"&&!Array.isArray(value))cached=value}catch(error){}
+ try{const value=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"null");if(value&&typeof value==="object"&&!Array.isArray(value))cached=value}catch(error){void 0;}
  let docs={...cached};if(Object.keys(docs).length){bbApplyAdminContent(docs);bbSetRemoteStatus("cache")}
  const ids=["privacy","terms","about","licenses","contact","share","social","visibility","ads"];
  let succeeded=0,failed=0;const failures={};
@@ -1090,10 +1090,10 @@ async function loadAdminContent(){
    let parsed;try{parsed=JSON.parse(body)}catch(error){throw new Error("Invalid JSON for content/"+id+": "+body.slice(0,500))}
    if(!parsed||typeof parsed!=="object"||!String(parsed.name||"").includes("/documents/content/"+id)||(parsed.fields!=null&&(typeof parsed.fields!=="object"||Array.isArray(parsed.fields))))throw new Error("Unexpected Firestore document shape for content/"+id);
    docs[id]=bbDecodeContentDocument(parsed);succeeded++;
-  }catch(error){failed++;failures[id]=String(error&&error.message||error);
+  }catch(error){failed++;failures[id]=String(error&&error.message||error);void 0;
  if(succeeded){
-  try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(error){if(failed){const msg="Some content settings failed ("+failed+" of "+ids.length+")";BB_REMOTE_ERRORS.content=msg;bbSetRemoteStatus("server",msg)}else{bbRemoteSuccess("content");bbSetRemoteStatus("server")}
-  return failed===0;
+  try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(error){void 0;if(failed){const msg="Some content settings failed ("+failed+" of "+ids.length+")";BB_REMOTE_ERRORS.content=msg;bbSetRemoteStatus("server",msg)}else{bbRemoteSuccess("content");bbSetRemoteStatus("server")}
+  void 0;return failed===0;
  }
  const details=ids.map(id=>id+": "+(failures[id]||"request failed")).slice(0,3).join(" | ");
  const error=new Error("All "+ids.length+" Firestore content documents failed. "+details);
@@ -1103,7 +1103,7 @@ async function bbRefreshRemoteContent(){
  const results=await Promise.allSettled([loadAdminContent(),bbLoadSocialLinks(),bbLoadPromotedApps()]);
  const failed=results.filter(x=>x.status==="rejected"||(x.status==="fulfilled"&&x.value===false)).length;
  const errors=Object.values(BB_REMOTE_ERRORS);if(errors.length)bbSetRemoteStatus(BB_REMOTE_STATUS.source,errors.join(" | "));
- if(failed)
+ if(failed)void 0;
  return failed===0;
 }
 window.SKAds={
@@ -2334,7 +2334,7 @@ document.addEventListener("contextmenu",e=>e.preventDefault());
 let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();if(!drag){renderTray()}},120)});
 // Explicit, guarded API for code outside this game IIFE. Keep game internals private.
 window.BBGame={
- openPause:()=>{try{openPause()}catch(e){return AU.on}catch(e){return false}},
+ openPause:()=>{try{openPause()}catch(e){void 0;return AU.on}catch(e){return false}},
  isSoundOn:()=>!!AU.on,
  save:()=>{try{save();return true}catch(e){return false}},
  restart:()=>{try{start(true);return true}catch(e){return false}},

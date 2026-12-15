@@ -1686,6 +1686,7 @@ function next(){
   if(!rem.some(fitsAnywhere)&&pendingClearAnimations===0)noMoves();
 }
 function noMoves(){
+  if(pendingClearAnimations>0)return;
   if(revivesRemaining>0)showRevive();else gameOver();
 }
 

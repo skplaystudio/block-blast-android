@@ -31,6 +31,8 @@ body{
   background:linear-gradient(135deg,#6db0ff,#2f63e6);box-shadow:inset 0 0 0 4px rgba(255,255,255,.25);opacity:0;transform:rotate(45deg) scale(.3);transition:opacity .3s,transform .35s cubic-bezier(.3,1.6,.5,1)}
 #dia.on{opacity:1;transform:rotate(45deg) scale(1)}
 #dia.t2{background:linear-gradient(135deg,#7af2d6,#20b99b)}
+#dia.tblue{background:linear-gradient(135deg,#6db0ff,#2f63e6)}
+#dia.t3{background:linear-gradient(135deg,#ffe27a,#e79b16)}
 :root{--thumb:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z'/></svg>")}
 #top.compact #gear{top:2px;width:40px;height:40px}
 #top.compact #gear svg{width:30px;height:30px}
@@ -652,11 +654,11 @@ const BB_REMOTE_ERRORS={};
 function bbSetRemoteStatus(source,error=""){
  if(source==="server"||source==="cache"){BB_REMOTE_STATUS.updatedAt=Date.now();BB_REMOTE_STATUS.source=source;}
  BB_REMOTE_STATUS.error=String(error||"").slice(0,180);
- console.log("[Live content] status",{source:BB_REMOTE_STATUS.source,error:BB_REMOTE_STATUS.error||""});
+ 
 }
 function bbRemoteError(label,error,key="remote"){
  const message=label+": "+String(error&&error.message||error||"request failed");
- BB_REMOTE_ERRORS[key]=message;console.log("[Live content] "+message,error||"");bbSetRemoteStatus(BB_REMOTE_STATUS.source,message);
+ BB_REMOTE_ERRORS[key]=message;bbSetRemoteStatus(BB_REMOTE_STATUS.source,message);
 }
 function bbRemoteSuccess(key){delete BB_REMOTE_ERRORS[key];}
 let BB_SOCIAL_LINKS=[];
@@ -714,7 +716,7 @@ function bbSetSocialStatus(source,error=""){
  if(source==="server"||source==="cache")BB_SOCIAL_STATUS.source=source;
  if(source==="server"||source==="cache")BB_SOCIAL_STATUS.updatedAt=Date.now();
  BB_SOCIAL_STATUS.error=String(error||"").slice(0,180);
- console.log("[Firestore social_links] status",{count:BB_SOCIAL_LINKS.length,source:BB_SOCIAL_STATUS.source,error:BB_SOCIAL_STATUS.error||""});
+ 
 }
 async function bbFetchSocialLinksPage(pageToken=""){
  const base="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/social_links?pageSize=100";
@@ -747,7 +749,7 @@ async function bbLoadSocialLinks(){
   if(Array.isArray(cached)){BB_SOCIAL_LINKS=cached;BB_SOCIAL_STATUS.updatedAt=0;}
   else if(cached&&Array.isArray(cached.items)){BB_SOCIAL_LINKS=cached.items;BB_SOCIAL_STATUS.updatedAt=Number(cached.updatedAt)||0;}
   if(Array.isArray(cached)||cached&&Array.isArray(cached.items)){BB_SOCIAL_STATUS.source="cache";bbRenderSocialLinks();bbSetSocialStatus("cache");}
- }catch(error){console.log("[Firestore social_links] cache read failed",error)}
+ }catch(error){}
  try{
   const docs=[];let pageToken="",pages=0;
   do{
@@ -761,9 +763,8 @@ async function bbLoadSocialLinks(){
    .sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
   BB_SOCIAL_LINKS=items;
   const savedAt=Date.now();
-  try{localStorage.setItem(BB_SOCIAL_LINKS_CACHE_KEY,JSON.stringify({items,updatedAt:savedAt}))}catch(error){console.log("[Firestore social_links] cache write failed",error)}
-  bbRenderSocialLinks();bbRemoteSuccess("social_links");bbSetSocialStatus("server");
-  console.log("[Firestore social_links] REST refresh OK",{count:items.length,pages,project:BB_FIRESTORE_PROJECT_ID});
+  try{localStorage.setItem(BB_SOCIAL_LINKS_CACHE_KEY,JSON.stringify({items,updatedAt:savedAt}))}catch(error){bbRemoteSuccess("social_links");bbSetSocialStatus("server");
+  
   return true;
  }catch(error){
   const message=String(error&&error.message||error||"request failed");
@@ -776,13 +777,11 @@ async function bbLoadSocialLinks(){
 function skRenderSocialLinks(info){bbRenderSocialLinks();}
 
 async function bbLoadPromotedApps(){
- try{const cached=JSON.parse(localStorage.getItem(BB_APPS_CACHE_KEY)||"null");if(Array.isArray(cached)){BB_PROMOTED_APPS=cached;bbRenderPromotedApps();}}catch(error){console.log("[Firestore apps] cache read failed",error)}
- const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/apps?pageSize=100&key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
+ try{const cached=JSON.parse(localStorage.getItem(BB_APPS_CACHE_KEY)||"null");if(Array.isArray(cached)){BB_PROMOTED_APPS=cached;bbRenderPromotedApps();}}catch(error){
  try{
   const response=await bbFetchWithTimeout(url,{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status+" "+(await response.text()).slice(0,500));
   const data=await response.json(),apps=Array.isArray(data.documents)?data.documents.map(bbAppFromFirestore):[];
-  BB_PROMOTED_APPS=apps;try{localStorage.setItem(BB_APPS_CACHE_KEY,JSON.stringify(apps))}catch(error){console.log("[Firestore apps] cache write failed",error)}
-  bbRenderPromotedApps();bbRemoteSuccess("apps");bbSetRemoteStatus("server");return true;
+  BB_PROMOTED_APPS=apps;try{localStorage.setItem(BB_APPS_CACHE_KEY,JSON.stringify(apps))}catch(error){bbRemoteSuccess("apps");bbSetRemoteStatus("server");return true;
  }catch(error){bbRemoteError("Firestore apps refresh failed",error,"apps");bbRenderPromotedApps();return false}
 }
 let SK_CONFIG={};
@@ -970,7 +969,7 @@ function skRenderConfig(){
  const c=SK_CONFIG||{},promos=bbById("skPromoList"),links=bbById("skLinksList"),info=bbById("skInfoList");[promos,links,info].forEach(el=>{if(el)el.replaceChildren()});
  bbById("skTitle").textContent="More Settings";skRenderVersion();
  const asArray=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]),sorted=v=>asArray(v).filter(x=>x&&x.active!==false).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
- const addAction=(host,title,fn)=>{const row=skNode("div","sk-item"),left=skNode("div",""),b=skNode("b","",title),btn=skNode("button","btn ghost","Open");left.appendChild(b);btn.type="button";btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{fn()}catch(err){console.log("More Settings action failed:",err)}});row.append(left,btn);host.appendChild(row)};
+ const addAction=(host,title,fn)=>{const row=skNode("div","sk-item"),left=skNode("div",""),b=skNode("b","",title),btn=skNode("button","btn ghost","Open");left.appendChild(b);btn.type="button";btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{fn()}catch(err){row.append(left,btn);host.appendChild(row)};
  skRenderPromotedAppsSettings(); // Social Links are rendered only from the Firestore social_links collection.
  if(skIsVisible("showContact"))addAction(links,"Contact Us",()=>skOpenPolicy("contact"));
  if(skIsVisible("showShare"))addAction(info,"Share with Friends",()=>skShareWithFriends());
@@ -1023,7 +1022,7 @@ function openMoreSettings(returnToSettings=true){
  bbById("skMainView").style.display="block";bbById("legalModal").style.display="none";
  modal.classList.add("show");modal.style.display="flex";modal.style.visibility="visible";modal.style.opacity="1";modal.style.pointerEvents="auto";modal.style.zIndex="100000";
  modal.setAttribute("aria-hidden","false");
- try{skRenderConfig()}catch(err){console.log("More Settings render failed:",err);bbById("skAbout").textContent="";bbById("skInfoList").textContent=""}
+ try{skRenderConfig()}catch(err){bbById("skAbout").textContent="";bbById("skInfoList").textContent=""}
  // Render cached values immediately, then revalidate all remote settings without blocking the modal.
  bbRefreshRemoteContent();
 }
@@ -1077,7 +1076,7 @@ function bbApplyAdminContent(docs){
 }
 async function loadAdminContent(){
  let cached={};
- try{const value=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"null");if(value&&typeof value==="object"&&!Array.isArray(value))cached=value}catch(error){console.log("[Firestore content] cache parse failed",error)}
+ try{const value=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"null");if(value&&typeof value==="object"&&!Array.isArray(value))cached=value}catch(error){}
  let docs={...cached};if(Object.keys(docs).length){bbApplyAdminContent(docs);bbSetRemoteStatus("cache")}
  const ids=["privacy","terms","about","licenses","contact","share","social","visibility","ads"];
  let succeeded=0,failed=0;const failures={};
@@ -1090,12 +1089,10 @@ async function loadAdminContent(){
    let parsed;try{parsed=JSON.parse(body)}catch(error){throw new Error("Invalid JSON for content/"+id+": "+body.slice(0,500))}
    if(!parsed||typeof parsed!=="object"||!String(parsed.name||"").includes("/documents/content/"+id)||(parsed.fields!=null&&(typeof parsed.fields!=="object"||Array.isArray(parsed.fields))))throw new Error("Unexpected Firestore document shape for content/"+id);
    docs[id]=bbDecodeContentDocument(parsed);succeeded++;
-  }catch(error){failed++;failures[id]=String(error&&error.message||error);console.log("[Firestore content] GET content/"+id+" failed",error)}
- }));
+  }catch(error){failed++;failures[id]=String(error&&error.message||error);
  if(succeeded){
-  try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(error){console.log("[Firestore content] cache write failed:",error)}
-  bbApplyAdminContent(docs);if(failed){const msg="Some content settings failed ("+failed+" of "+ids.length+")";BB_REMOTE_ERRORS.content=msg;bbSetRemoteStatus("server",msg)}else{bbRemoteSuccess("content");bbSetRemoteStatus("server")}
-  console.log("[Firestore content] server refresh complete",{project:BB_FIRESTORE_PROJECT_ID,success:succeeded,failed});return failed===0;
+  try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(error){if(failed){const msg="Some content settings failed ("+failed+" of "+ids.length+")";BB_REMOTE_ERRORS.content=msg;bbSetRemoteStatus("server",msg)}else{bbRemoteSuccess("content");bbSetRemoteStatus("server")}
+  return failed===0;
  }
  const details=ids.map(id=>id+": "+(failures[id]||"request failed")).slice(0,3).join(" | ");
  const error=new Error("All "+ids.length+" Firestore content documents failed. "+details);
@@ -1105,7 +1102,7 @@ async function bbRefreshRemoteContent(){
  const results=await Promise.allSettled([loadAdminContent(),bbLoadSocialLinks(),bbLoadPromotedApps()]);
  const failed=results.filter(x=>x.status==="rejected"||(x.status==="fulfilled"&&x.value===false)).length;
  const errors=Object.values(BB_REMOTE_ERRORS);if(errors.length)bbSetRemoteStatus(BB_REMOTE_STATUS.source,errors.join(" | "));
- if(failed)console.log("[Live content] refresh completed with failures",{failed,total:results.length,errors,results});
+ if(failed)
  return failed===0;
 }
 window.SKAds={
@@ -1210,21 +1207,23 @@ function readSaved(){
     return d;
   }catch(e){return null}
 }
-function updateScoreVisuals(value){
+function updateScoreVisuals(value,combo=streak){
   const el=$("score"),dm=$("dia");
   el.classList.toggle("score-long",value>=100000);
   el.classList.toggle("score-xlong",value>=10000000);
-  dm.classList.toggle("on",value>=375);
-  dm.classList.toggle("t2",value>=1750);
+  dm.classList.toggle("on",combo>0);
+  dm.classList.toggle("tblue",combo>=4&&combo<=6);
+  dm.classList.toggle("t2",combo>=7&&combo<=9);
+  dm.classList.toggle("t3",combo>=10);
 }
 function applySaved(d){ // call after start(false): put the saved game back exactly as it was
   grid=d.g.map(r=>r.map(i=>i<0?null:COLORS[i]));
   pieces=d.p.map(q=>{const p=makePiece(SHAPES[q.s]);p.color=COLORS[q.c];p.used=!!q.u;return p});
-  score=d.sc;shown=score;streak=d.st|0;miss=d.ms|0;
+  score=d.sc;shown=score;streak=d.st|0;miss=d.ms|0;newBestRun=false;
   revivesRemaining=Math.max(0,Math.min(AD_CONFIG.maxRevives,d.rr|0));revivesUsed=d.ru|0;
   $("score").textContent=score;updateScoreVisuals(score);
   if(score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
-  $("best").textContent=best;
+  $("best").textContent=best;updateScoreVisuals(score,streak);
   paintBoard();
   renderTray();
   busy=false;
@@ -1578,7 +1577,7 @@ function showHighScore(){
   if(newBestRun)return;newBestRun=true;
   const d=document.createElement("div");d.className="high-score-banner";d.textContent="NEW HIGH SCORE";
   document.body.appendChild(d);later(()=>d.remove(),SCORE_CONFIG.ANIMATION_MS.HIGH_SCORE);
-  confetti(28);
+  const br=boardEl.getBoundingClientRect();popText("🏆",br.left+br.width/2,br.top+br.height/2,46,"");confetti(28);
 }
 function setScore(v){
   score=v;animateScore(score);
@@ -1598,62 +1597,62 @@ function cellPos(i,br){ // centre of a board cell from one cached board rect
   const step=cell+gap,bw=boardEl.clientLeft;
   return [br.left+bw+pad+(i%N)*step+cell/2,br.top+bw+pad+Math.floor(i/N)*step+cell/2];
 }
+function showComboEffect(combo,lines,bonus,perfectClear){
+  document.querySelectorAll(".combo-show,.combo-bonus").forEach(n=>n.remove());
+  const praise=comboPraise(lines,combo,perfectClear),el=document.createElement("div");
+  el.className="combo-show";
+  el.innerHTML="Combo <b>"+combo+"</b>"+(praise?'<small class="'+(praise==="Epic Blast"?"epic":praise==="Mega Combo"?"mega":"")+'">'+praise+(praise==="Mega Combo"?" ♛":"")+"</small>":"");
+  document.body.appendChild(el);later(()=>el.remove(),SCORE_CONFIG.ANIMATION_MS.COMBO_TOTAL);
+  if(bonus){const b=document.createElement("div");b.className="combo-bonus";b.textContent="+"+bonus;document.body.appendChild(b);later(()=>b.remove(),SCORE_CONFIG.ANIMATION_MS.BONUS_POPUP)}
+  updateScoreVisuals(score,combo);
+}
+function showBoardMilestone(emptyPercent,perfectClear){
+  if(emptyPercent>=SCORE_CONFIG.PRAISE_THRESHOLDS.NEARLY_EMPTY_PERCENT){
+    const d=document.createElement("div");d.className="combo-show";d.textContent=perfectClear?"100%":"80%";document.body.appendChild(d);
+    if(perfectClear){
+      const br=boardEl.getBoundingClientRect();
+      for(let i=0;i<N*N;i++)popText("👍",br.left+(i%N)*(cell+gap)+cell/2,br.top+Math.floor(i/N)*(cell+gap)+cell/2,Math.max(12,cell*.35),"");
+    }
+    confetti(28);later(()=>d.remove(),900);
+  }
+}
 function place(p,r0,c0){
+  if(over||!p||busy)return;
   busy=true;
   for(const [r,c] of p.shape)grid[r0+r][c0+c]=p.color;
   p.used=true;
-  // Refill immediately on the final piece, without waiting for clear/combo animations.
-  if(Array.isArray(pieces)&&pieces.length===3&&pieces.every(piece=>piece.used)){
-    newTray();sfx('refill');
-  }
-  let gained=p.shape.length*SCORE.perCell;
-  paintBoard();
-  // find full lines
-  const rows=[],cols=[];
-  for(let r=0;r<N;r++)if(grid[r].every(v=>v))rows.push(r);
-  for(let c=0;c<N;c++){let ok=true;for(let r=0;r<N;r++)if(!grid[r][c]){ok=false;break}if(ok)cols.push(c)}
-  const lines=rows.length+cols.length;
-  const g=gid,previousStreak=streak;
-  const comboState=advanceCombo(streak,miss,lines);
+  if(Array.isArray(pieces)&&pieces.length===3&&pieces.every(piece=>piece.used)){newTray();sfx("refill")}
+  const found=findFullLines(grid),rows=found.rows,cols=found.cols,lines=rows.length+cols.length;
+  const previousStreak=streak,comboState=advanceCombo(streak,miss,lines);
   streak=comboState.streak;miss=comboState.miss;
+  const boardBeforeClear=grid.map(row=>row.slice()),perfectClear=isPerfectClearAfterLines(boardBeforeClear,rows,cols);
+  const cleared=new Set();
+  rows.forEach(r=>{for(let c=0;c<N;c++)cleared.add(r*N+c)});
+  cols.forEach(c=>{for(let r=0;r<N;r++)cleared.add(r*N+c)});
+  setPlacementScore(score+p.shape.length*SCORE_CONFIG.PLACE_PER_CELL);
   if(lines){
-    const set=new Set();
-    rows.forEach(r=>{for(let c=0;c<N;c++)set.add(r*N+c)});
-    cols.forEach(c=>{for(let r=0;r<N;r++)set.add(r*N+c)});
-    // mono-colour lines stay in their colour, mixed lines flash rainbow
-    let allMono=true;
-    rows.forEach(r=>{const a=grid[r];if(!a.every(v=>v===a[0])){allMono=false;for(let c=0;c<N;c++)setCol(cells[r*N+c],RB[c%8])}});
-    cols.forEach(c=>{const a=grid.map(rw=>rw[c]);if(!a.every(v=>v===a[0])){allMono=false;for(let r=0;r<N;r++)setCol(cells[r*N+c],RB[r%8])}});
     const br=boardEl.getBoundingClientRect();
-    set.forEach(i=>{
-      cells[i].classList.add("blast");
-      const [x,y]=cellPos(i,br);
-      burst(x,y,grid[Math.floor(i/N)][i%N][0],2);
+    cleared.forEach(i=>{
+      const el=cells[i],r=Math.floor(i/N),c=i%N;
+      setCol(el,RB[(r+c)%RB.length]);el.classList.add("blast","cell-rainbow");
+      const [x,y]=cellPos(i,br);burst(x,y,"#fff",2);
     });
-    gained=movePoints(p.shape.length,lines,streak);
-    const word=(lines>=4||streak>=6)?"Unstoppable!":lines===3?"Excellent!":lines===2?"Great!":(allMono?"Perfect!":"Good!");
-    const cls={"Unstoppable!":"unst","Excellent!":"exc","Great!":"great","Perfect!":"perfect","Good!":""}[word];
-    const cx=br.left+br.width/2,cy=br.top+br.height/2;
-    popText(word,cx,cy-28,word==="Good!"?34:40,cls);
-    if(streak>1)popText("Combo<span class=\"cn"+(streak%2?" g":"")+"\">"+streak+"</span>",cx,cy+34,34,"",true);
-    const sr=$("score").getBoundingClientRect();
-    popText("+"+gained,sr.left+sr.width/2,sr.bottom+12,20,"plus");
+    rows.forEach(r=>{for(let c=0;c<N;c++)grid[r][c]=null});
+    cols.forEach(c=>{for(let r=0;r<N;r++)grid[r][c]=null});
+    const bonus=clearBonus(lines,streak,perfectClear);
+    showComboEffect(streak,lines,bonus,perfectClear);
     if(lines>=3||streak>2)shake();
-    lasers(rows,cols);glowBoard();
-    confetti(10+lines*6+(streak>1?6:0)+(word==="Perfect!"||word==="Unstoppable!"?10:0));
-    sfx("clear",streak,lines);
-    say(word.replace("!","")+(streak>1?". Combo "+streak:""));
-    setScore(score+gained); // score is updated before any game-over / revive check
-    later(()=>{
-      if(g!==gid)return; // game was restarted during the blast
-      set.forEach(i=>{grid[Math.floor(i/N)][i%N]=null});
-      save(); // persist the board after the completed line clear, before the next tray step
-      paintBoard();next();
-    },TIMING.clearDelay);
+    lasers(rows,cols);glowBoard();confetti(Math.min(28,10+lines*4+(streak>1?6:0)));
+    sfx("clear",streak,lines);say(comboPraise(lines,streak,perfectClear)||"Combo "+streak);
+    const empty=grid.flat().filter(v=>!v).length;
+    showBoardMilestone(Math.round(empty/(N*N)*100),perfectClear);
+    save();
+    const run=gid;
+    later(()=>{if(run!==gid)return;paintBoard();addClearBonus(bonus)},SCORE_CONFIG.ANIMATION_MS.LINE_CLEAR);
+    next(); // release input immediately; effects remain pointer-events:none
   }else{
-    gained=movePoints(p.shape.length,0,streak);
-    if(previousStreak>1&&streak===0){const br=boardEl.getBoundingClientRect();popText("Combo lost",br.left+br.width/2,br.top+br.height/2,24)}
-    setScore(score+gained);
+    if(previousStreak>0){const br=boardEl.getBoundingClientRect();popText("Combo lost",br.left+br.width/2,br.top+br.height/2,22)}
+    updateScoreVisuals(score,0);
     next();
   }
 }
@@ -1900,11 +1899,13 @@ function gameOver(){ // crown celebration screen (same look as the reference "Be
 // Wipe every transient thing (timers, ad wait, animations, particles, popups) so nothing leaks into the next run
 function resetFx(){
   clearTimers();cancelAd();
+  document.querySelectorAll(".combo-show,.combo-bonus,.high-score-banner").forEach(n=>n.remove());
   cancelAnimationFrame(scoreRaf);
   [$("finalScore")].forEach(el=>cancelAnimationFrame(el._r));
   boardEl.querySelectorAll(".laser").forEach(n=>n.remove());
   pops.forEach(n=>n.remove());pops.length=0;
   parts.length=0;cancelAnimationFrame(raf);raf=0;
+  boardEl.querySelectorAll(".cell-rainbow,.blast").forEach(n=>n.classList.remove("cell-rainbow","blast"));
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
   glowEl.getAnimations().forEach(a=>a.cancel());
   boardEl.getAnimations().forEach(a=>a.cancel());
@@ -1924,7 +1925,7 @@ function start(withIntro,preserveSaved=false){
   homeOpen=false;tool=null;tutorial=false;
   $("pause").classList.remove("show");
   loadBest();startBest=best;
-  score=0;shown=0;$("score").textContent="0";$("best").textContent=best;updateScoreVisuals(0);
+  score=0;shown=0;newBestRun=false;$("score").textContent="0";$("best").textContent=best;updateScoreVisuals(0,0);
   paintBoard();newTray();
   if(withIntro)intro();else{startMusic();save()}
 }
@@ -2009,6 +2010,8 @@ function boot(){
  window.bbPageLoaded();
 }
 window.addEventListener("pagehide",()=>save());
+window.addEventListener("beforeunload",()=>save());
+window.addEventListener("blur",()=>save());
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
 // Periodic local checkpoint protects progress even if the WebView is backgrounded abruptly.
 setInterval(()=>{if(!document.hidden)save()},1000);
@@ -2317,16 +2320,14 @@ document.addEventListener("contextmenu",e=>e.preventDefault());
 let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();if(!drag){renderTray()}},120)});
 // Explicit, guarded API for code outside this game IIFE. Keep game internals private.
 window.BBGame={
- openPause:()=>{try{openPause()}catch(e){console.log("Pause unavailable",e)}},
- closePause:()=>{try{closePause()}catch(e){console.log("Pause close unavailable",e)}},
- toggleSound:()=>{try{toggleSound();return AU.on}catch(e){return false}},
+ openPause:()=>{try{openPause()}catch(e){return AU.on}catch(e){return false}},
  isSoundOn:()=>!!AU.on,
  save:()=>{try{save();return true}catch(e){return false}},
  restart:()=>{try{start(true);return true}catch(e){return false}},
  initBanner:()=>{try{initBanner()}catch(e){}},
  showReviveAd:(onSuccess)=>{try{return triggerReviveAd(onSuccess)}catch(e){if(typeof onSuccess==="function")onSuccess();return false}}
 };
-const bbSafeStartup=(label,fn)=>{try{return fn()}catch(error){console.log("Startup step failed:",label,error);return null}};
+const bbSafeStartup=(label,fn)=>{try{return fn()}catch(error){return null}};
 bbSafeStartup("build",build);
 bbSafeStartup("built-in settings",skRenderConfig);
 bbSafeStartup("banner",initBanner);

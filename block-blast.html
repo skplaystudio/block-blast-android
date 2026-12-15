@@ -91,8 +91,8 @@ body{
 .pop .cn{display:inline-block;margin-left:8px;font-size:1.6em;color:#f7c04a;-webkit-text-stroke:5px #c4621b}
 .pop .cn.g{color:#b6ef4a;-webkit-text-stroke:5px #4b8a16}
 .pop.plus{color:#ffd24a;-webkit-text-stroke:4px #a85a00;font-weight:900}
-.combo-show{position:absolute;left:50%;top:50%;z-index:46;pointer-events:none;transform:translate(-50%,-50%) scale(.55);opacity:0;color:#fff;font-size:clamp(27px,7vw,40px);font-style:italic;font-weight:1000;white-space:nowrap;text-align:center;text-shadow:0 0 8px #fff,0 0 18px #ffc400,0 0 30px #ff9f00;animation:comboShow 1.25s cubic-bezier(.2,.85,.25,1) forwards}
-.combo-show.percent{color:#ff8fc5;text-shadow:0 0 10px #ff4d9a,0 0 24px #ff1493}.combo-show b{font-size:1.55em;color:#ffe34d;margin-left:8px;text-shadow:0 0 8px #fff,0 0 20px #ffb300}
+.combo-show{position:absolute;left:50%;top:50%;z-index:46;pointer-events:none;transform:translate(-50%,-50%) scale(.55);opacity:0;color:#fff;font-size:clamp(35px,9vw,52px);font-style:italic;font-weight:1000;white-space:nowrap;text-align:center;text-shadow:0 0 8px #fff,0 0 18px #ffc400,0 0 30px #ff9f00;animation:comboShow 1.25s cubic-bezier(.2,.85,.25,1) forwards}
+.combo-show.percent{color:#ff8fc5;text-shadow:0 0 10px #ff4d9a,0 0 24px #ff1493}.combo-show b{font-size:1.7em;color:#ffe34d;margin-left:8px;text-shadow:0 0 8px #fff,0 0 20px #ffb300}
 .combo-show small{display:block;margin-top:2px;font-size:.48em;letter-spacing:1px;font-style:normal;color:#fff;text-shadow:0 0 8px #ffbf00}
 .combo-show small.epic{color:#61ff9b}.combo-show small.mega{color:#c68aff}
 .combo-bonus{position:absolute;left:50%;top:60%;z-index:47;pointer-events:none;transform:translate(-50%,0);font-size:25px;font-weight:1000;color:#ffe34d;text-shadow:0 0 8px #ffb300;animation:bonusFloat .7s ease-out forwards}
@@ -1667,7 +1667,6 @@ function place(p,r0,c0){
     },SCORE_CONFIG.ANIMATION_MS.LINE_CLEAR);
     next(); // release input immediately; effects remain pointer-events:none
   }else{
-    if(previousStreak>0){const br=boardEl.getBoundingClientRect();popText("Combo lost",br.left+br.width/2,br.top+br.height/2,22)}
     paintBoard(); // keep newly placed blocks visible when no line is cleared
     updateScoreVisuals(score,streak);
     next();

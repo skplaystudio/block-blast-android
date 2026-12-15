@@ -268,6 +268,23 @@ jobs:
               raise SystemExit("Failed to set Android launcher label")
           print(f'Android launcher label: "{verified.group(1)}"')
           PY
+      - name: Run gameplay logic regression tests
+        run: node tests/scoring.test.cjs
+
+      - name: Check embedded game JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          html = Path("block-blast.html").read_text()
+          match = re.search(r"<script\\b[^>]*>(.*?)</script>", html, re.IGNORECASE | re.DOTALL)
+          if not match:
+              raise SystemExit("Game JavaScript block not found")
+          Path("/tmp/block-blast.js").write_text(match.group(1))
+          PY
+          node --check /tmp/block-blast.js
+
       - name: Install dependencies
         run: flutter pub get
 

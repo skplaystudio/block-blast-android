@@ -91,19 +91,19 @@ body{
 .pop .cn{display:inline-block;margin-left:8px;font-size:1.6em;color:#f7c04a;-webkit-text-stroke:5px #c4621b}
 .pop .cn.g{color:#b6ef4a;-webkit-text-stroke:5px #4b8a16}
 .pop.plus{color:#ffd24a;-webkit-text-stroke:4px #a85a00;font-weight:900}
-.combo-show{position:absolute;left:50%;top:50%;z-index:46;pointer-events:none;transform:translate(-50%,-50%) scale(.55);opacity:0;color:#fff;font-size:clamp(27px,7vw,40px);font-style:italic;font-weight:1000;white-space:nowrap;text-align:center;text-shadow:0 0 8px #fff,0 0 18px #ffc400,0 0 30px #ff9f00;animation:comboShow 1.25s cubic-bezier(.2,.85,.25,1) forwards}
+.combo-show{position:absolute;left:50%;top:50%;z-index:46;pointer-events:none;transform:translate(-50%,-50%) scale(.55);opacity:0;color:#fff;font-size:clamp(27px,7vw,40px);font-style:italic;font-weight:1000;white-space:nowrap;text-align:center;text-shadow:0 0 8px #fff,0 0 18px #ffc400,0 0 30px #ff9f00;animation:comboShow 1.5s cubic-bezier(.2,.85,.25,1) forwards}
 .combo-show.percent{color:#ff8fc5;text-shadow:0 0 10px #ff4d9a,0 0 24px #ff1493}.combo-show b{font-size:1.55em;color:#ffe34d;margin-left:8px;text-shadow:0 0 8px #fff,0 0 20px #ffb300}
 .combo-show small{display:block;margin-top:2px;font-size:.48em;letter-spacing:1px;font-style:normal;color:#fff;text-shadow:0 0 8px #ffbf00}
 .combo-show small.epic{color:#61ff9b}.combo-show small.mega{color:#c68aff}
 .combo-bonus{position:absolute;left:50%;top:60%;z-index:47;pointer-events:none;transform:translate(-50%,0);font-size:25px;font-weight:1000;color:#ffe34d;text-shadow:0 0 8px #ffb300;animation:bonusFloat .7s ease-out forwards}
-@keyframes comboShow{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}22%,64%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.22)}}
+@keyframes comboShow{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}18%,72%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.22)}}
 @keyframes bonusFloat{0%{opacity:0;transform:translate(-50%,0) scale(.8)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-110px) scale(.72)}}
 .pop.new-high{color:#ffe56d;-webkit-text-stroke:3px #a75a00}
 .high-score-banner{position:absolute;left:50%;top:22%;z-index:49;pointer-events:none;transform:translate(-50%,-50%);font-size:clamp(20px,6vw,34px);font-weight:1000;letter-spacing:2px;color:#ffe36b;text-shadow:0 0 12px #ff9c00;animation:highScore 1.5s ease-out forwards;white-space:nowrap}
 @keyframes highScore{0%{opacity:0;transform:translate(-50%,-35%) scale(.7)}15%,75%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-65%) scale(.9)}}
 .clear-cell-fx{position:absolute;pointer-events:none;z-index:7;width:var(--cell);height:var(--cell);border-radius:2px}.cell-rainbow{animation:cellRainbow .6s ease-out forwards}
 #board .perfect-thumb::after{content:"👍";position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cell)*.42);background:none;mask:none;-webkit-mask:none;pointer-events:none}
-@keyframes cellRainbow{0%{opacity:1;transform:scale(1);filter:brightness(1)}45%{opacity:1;transform:scale(1.08);filter:brightness(1.8)}100%{opacity:0;transform:scale(.72);filter:brightness(2)}}
+@keyframes cellRainbow{0%{opacity:1;transform:scale(1)}45%{opacity:1;transform:scale(1.08)}100%{opacity:0;transform:scale(.72)}}
 #board .laser{animation-duration:.6s}
 #board .lframe{animation-duration:.6s}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.15)}
@@ -1890,7 +1890,7 @@ function crownIntro(root){
     {opacity:1,transform:"none"}],{duration:1500,fill:"backwards"});
 }
 function gameOver(){ // crown celebration screen (same look as the reference "Best Score" screen)
-  over=true;gameActive=false;stopMusic();sfx('over');try{localStorage.removeItem(SAVE_KEY)}catch(e){}
+  over=true;gameActive=false;resetFx();stopMusic();sfx('over');try{localStorage.removeItem(SAVE_KEY)}catch(e){}
   const nb=score>0&&score>startBest; // beat the best that stood when this run began
   $("overTitle").textContent=nb?"Best Score":"Game Over";
   $("finalBest").textContent=nb?"New best!  ✨":"Best: "+best;

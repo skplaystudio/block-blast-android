@@ -1730,72 +1730,124 @@ function glowBoard(){ // opacity-only flash of a pre-rendered glow layer
   glowEl.animate([{opacity:0},{opacity:1,offset:.3},{opacity:0}],{duration:600,easing:"ease-out"});
 }
 function setScore(v){
-  score=v;animateScore(score);
-  if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
-  $("best").textContent=best;
-  save(); // checkpoint current score, board and remaining pieces after every score change
+  const n=Number(v);
+  if(!Number.isFinite(n))return;
+  score=Math.max(0,Math.floor(n));
+  if(!tutorial&&score>best){
+    best=score;
+    try{localStorage.setItem(bestKey(),String(best))}catch(e){}
+  }
+  const scoreEl=$("score"),bestEl=$("best");
+  if(bestEl)bestEl.textContent=String(best);
+  // Commit a visible score immediately; animateScore is an optional enhancement.
+  if(scoreEl)scoreEl.textContent=String(score);
+  shown=score;
+  try{updateScoreVisuals(score)}catch(e){}
+  try{animateScore(score)}catch(err){
+    console.warn("[Block Blast] score animation skipped",err);
+    shown=score;if(scoreEl)scoreEl.textContent=String(score);
+  }
+  try{save()}catch(e){}
 }
 function cellPos(i,br){ // centre of a board cell from one cached board rect
   const step=cell+gap,bw=boardEl.clientLeft;
   return [br.left+bw+pad+(i%N)*step+cell/2,br.top+bw+pad+Math.floor(i/N)*step+cell/2];
 }
 function place(p,r0,c0){
+  // Validate the requested placement before mutating state.
+  if(!p||p.used||!Number.isInteger(r0)||!Number.isInteger(c0)||!canPlace(p,r0,c0)){
+    busy=false;clearPreview();ghostEl.style.display="none";
+    if(p&&p.el)p.el.classList.remove("used","lifted");
+    updateDim();save();return;
+  }
   busy=true;
+  const g=gid;
   for(const [r,c] of p.shape)grid[r0+r][c0+c]=p.color;
   p.used=true;
-  // Refill immediately on the final piece, without waiting for clear/combo animations.
-  if(Array.isArray(pieces)&&pieces.length===3&&pieces.every(piece=>piece.used)){
-    newTray();sfx('refill');
-  }
-  let gained=p.shape.length*SCORE.perCell;
-  paintBoard();
-  // Restore the original proven row-major line scan.
+
+  // Authoritative row-major scan: every board row and column, including edges.
   const rows=[],cols=[];
-  for(let r=0;r<N;r++)if(grid[r].every(v=>v))rows.push(r);
-  for(let c=0;c<N;c++){let ok=true;for(let r=0;r<N;r++)if(!grid[r][c]){ok=false;break}if(ok)cols.push(c)}
+  for(let r=0;r<N;r++)if(grid[r].every(Boolean))rows.push(r);
+  for(let c=0;c<N;c++){
+    let full=true;
+    for(let r=0;r<N;r++)if(!grid[r][c]){full=false;break}
+    if(full)cols.push(c);
+  }
   const lines=rows.length+cols.length;
-  const g=gid,previousStreak=streak;
   const comboState=advanceCombo(streak,miss,lines);
-  streak=comboState.streak;miss=comboState.miss;updateComboBadge();
+  streak=comboState.streak;miss=comboState.miss;
+  try{updateComboBadge()}catch(e){console.warn("[Block Blast] combo badge",e)}
+
+  let gained=movePoints(p.shape.length,lines,streak);
+  const clearSet=new Set();
+  rows.forEach(r=>{for(let c=0;c<N;c++)clearSet.add(r*N+c)});
+  cols.forEach(c=>{for(let r=0;r<N;r++)clearSet.add(r*N+c)});
+  const clearCells=[...clearSet].map(i=>({
+    i,color:grid[Math.floor(i/N)][i%N]
+  }));
+
+  // Update the score and logical board before optional visual effects.
+  // A failed particle/animation API must never cancel scoring or line clearing.
   if(lines){
-    const set=new Set();
-    rows.forEach(r=>{for(let c=0;c<N;c++)set.add(r*N+c)});
-    cols.forEach(c=>{for(let r=0;r<N;r++)set.add(r*N+c)});
-    // mono-colour lines stay in their colour, mixed lines flash rainbow
-    let allMono=true;
-    rows.forEach(r=>{const a=grid[r];if(!a.every(v=>v===a[0])){allMono=false;for(let c=0;c<N;c++)setCol(cells[r*N+c],RB[c%8])}});
-    cols.forEach(c=>{const a=grid.map(rw=>rw[c]);if(!a.every(v=>v===a[0])){allMono=false;for(let r=0;r<N;r++)setCol(cells[r*N+c],RB[r%8])}});
-    const br=boardEl.getBoundingClientRect();
-    set.forEach(i=>{
-      cells[i].classList.add("blast");
-      const [x,y]=cellPos(i,br);
-      burst(x,y,grid[Math.floor(i/N)][i%N][0],2);
+    clearCells.forEach(({i})=>{
+      const r=Math.floor(i/N),c=i%N;
+      grid[r][c]=null;
     });
-    gained=movePoints(p.shape.length,lines,streak);
+  }
+  setScore(score+gained);
+  save();
+
+  if(!lines){
+    try{
+      if(streak===0)popText("Combo lost",boardEl.getBoundingClientRect().left+boardEl.getBoundingClientRect().width/2,
+        boardEl.getBoundingClientRect().top+boardEl.getBoundingClientRect().height/2,24);
+    }catch(e){}
+    try{next()}catch(err){console.error("[Block Blast] next-turn recovery",err);busy=false;save()}
+    return;
+  }
+
+  // Schedule the clear completion first. Effects below are decorative only.
+  later(()=>{
+    if(g!==gid)return;
+    try{paintBoard()}catch(e){console.error("[Block Blast] board redraw",e)}
+    try{next()}catch(err){console.error("[Block Blast] next-turn recovery",err);busy=false;save()}
+  },TIMING.clearDelay);
+
+  try{
+    const br=boardEl.getBoundingClientRect();
+    let allMono=true;
+    rows.forEach(r=>{
+      const row=clearCells.filter(q=>Math.floor(q.i/N)===r).map(q=>q.color);
+      if(row.some(v=>v!==row[0]))allMono=false;
+    });
+    cols.forEach(c=>{
+      const col=clearCells.filter(q=>q.i%N===c).map(q=>q.color);
+      if(col.some(v=>v!==col[0]))allMono=false;
+    });
+    clearCells.forEach(({i,color})=>{
+      const r=Math.floor(i/N),c=i%N;
+      cells[i].classList.add("blast");
+      if(!allMono)setCol(cells[i],RB[(r+c)%RB.length]);
+      const [x,y]=cellPos(i,br);
+      try{burst(x,y,color&&color[0]?color[0]:"#ffffff",2)}catch(e){}
+    });
     const word=(lines>=4||streak>=6)?"Unstoppable!":lines===3?"Excellent!":lines===2?"Great!":(allMono?"Perfect!":"Good!");
     const cls={"Unstoppable!":"unst","Excellent!":"exc","Great!":"great","Perfect!":"perfect","Good!":""}[word];
     const cx=br.left+br.width/2,cy=br.top+br.height/2;
-    popText(word,cx,cy-28,word==="Good!"?34:40,cls);
-    if(streak>1)popText("Combo<span class=\"cn"+(streak%2?" g":"")+"\">"+streak+"</span>",cx,cy+34,34,"",true);
-    const sr=$("score").getBoundingClientRect();
-    popText("+"+gained,sr.left+sr.width/2,sr.bottom+12,20,"plus");
-    if(lines>=3||streak>2)shake();
-    lasers(rows,cols);glowBoard();
-    confetti(10+lines*6+(streak>1?6:0)+(word==="Perfect!"||word==="Unstoppable!"?10:0));
-    sfx("clear",streak,lines);
-    say(word.replace("!","")+(streak>1?". Combo "+streak:""));
-    setScore(score+gained); // score is updated before any game-over / revive check
-    later(()=>{
-      if(g!==gid)return; // game was restarted during the blast
-      set.forEach(i=>{grid[Math.floor(i/N)][i%N]=null});
-      save(); // persist the board after the completed line clear, before the next tray step
-      paintBoard();next();
-    },TIMING.clearDelay);
-  }else{
-    gained=movePoints(p.shape.length,0,streak);
-    if(previousStreak>1&&streak===0){const br=boardEl.getBoundingClientRect();popText("Combo lost",br.left+br.width/2,br.top+br.height/2,24)}
-    setScore(score+gained);
-    next();
+    try{popText(word,cx,cy-28,word==="Good!"?34:40,cls)}catch(e){}
+    if(streak>1)try{popText("Combo<span class=\"cn"+(streak%2?" g":"")+"\">"+streak+"</span>",cx,cy+34,34,"",true)}catch(e){}
+    try{
+      const sr=$("score").getBoundingClientRect();
+      popText("+"+gained,sr.left+sr.width/2,sr.bottom+12,20,"plus");
+    }catch(e){}
+    if(lines>=3||streak>2)try{shake()}catch(e){}
+    try{lasers(rows,cols)}catch(e){}
+    try{glowBoard()}catch(e){}
+    try{confetti(10+lines*6+(streak>1?6:0))}catch(e){}
+    try{sfx("clear",streak,lines)}catch(e){}
+    try{say((lines>=4||streak>=6)?"Unstoppable":lines===3?"Excellent":lines===2?"Great":"Line clear")}catch(e){}
+  }catch(err){
+    console.warn("[Block Blast] clear effects skipped; game state already committed",err);
   }
 }
 function next(){

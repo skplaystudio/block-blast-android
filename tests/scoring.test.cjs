@@ -67,7 +67,7 @@ assert.equal(api.comboPraise(1,10,false), "Mega Combo");
 assert.equal(api.comboPraise(1,2,true), "Masterful!");
 
 // No player-facing debug text/logging, no server-score references, and effect nodes cannot intercept input.
-assert.equal(/console\\s*\\./.test(html), false, "no console logging or errors");
+assert.equal(/console\s*\./.test(html), false, "no console logging or errors");
 assert.equal(/Better than \\d+%/i.test(html), false, "no server percentile text");
 for (const cls of [".combo-show", ".combo-bonus", ".high-score-banner", ".clear-cell-fx"]) {
   const idx = html.indexOf(cls + "{");

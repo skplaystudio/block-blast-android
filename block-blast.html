@@ -1599,7 +1599,7 @@ function cellPos(i,br){ // centre of a board cell from one cached board rect
   const step=cell+gap,bw=boardEl.clientLeft;
   return [br.left+bw+pad+(i%N)*step+cell/2,br.top+bw+pad+Math.floor(i/N)*step+cell/2];
 }
-function showComboEffect(combo,lines,bonus,perfectClear,x,y);
+function showComboEffect(combo,lines,bonus,perfectClear,x,y){
   document.querySelectorAll(".combo-show,.combo-bonus").forEach(n=>n.remove());
   const praise=comboPraise(lines,combo,perfectClear),el=document.createElement("div");
   el.className="combo-show";el.style.left=x+"px";el.style.top=y+"px";

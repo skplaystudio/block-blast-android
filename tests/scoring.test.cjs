@@ -31,6 +31,11 @@ assert.equal(api.movePoints(4, 0, 4), 4, "no-clear move gives placement only");
 assert.equal(cfg.PLACE_PER_CELL, 1);
 assert.equal(cfg.COMBO_GRACE_MOVES, 4);
 
+// Each simultaneously cleared line advances the combo by one.
+assert.deepEqual({ ...api.advanceCombo(5, 2, 2) }, { streak: 7, miss: 0 }, "two lines add two combo levels");
+assert.deepEqual({ ...api.advanceCombo(5, 3, 3) }, { streak: 8, miss: 0 }, "three lines add three combo levels");
+assert.deepEqual({ ...api.advanceCombo(5, 1, 4) }, { streak: 9, miss: 0 }, "four lines add four combo levels");
+
 // Combo advances on clears, survives the first three misses, and resets on the fourth.
 let combo = { streak: 0, miss: 0 };
 for (let n = 1; n <= 20; n++) {

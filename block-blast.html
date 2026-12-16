@@ -506,7 +506,7 @@ function movePoints(cellsInPiece,linesCleared,streak,perfectClear=false){
  return Math.max(0,cellsInPiece|0)*SCORE_CONFIG.PLACE_PER_CELL+clearBonus(linesCleared,streak,perfectClear);
 }
 function advanceCombo(streak,miss,linesCleared){
- if(linesCleared>0)return {streak:(streak|0)+1,miss:0};
+ if(linesCleared>0)return {streak:(streak|0)+Math.max(0,linesCleared|0),miss:0};
  const nextMiss=(miss|0)+1;
  return nextMiss>=SCORE_CONFIG.COMBO_GRACE_MOVES?{streak:0,miss:0}:{streak:streak|0,miss:nextMiss};
 }

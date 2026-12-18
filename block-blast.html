@@ -489,6 +489,10 @@ const SCORE_CONFIG={
 const TIMING={clearDelay:SCORE_CONFIG.ANIMATION_MS.LINE_CLEAR,blast:SCORE_CONFIG.ANIMATION_MS.LINE_CLEAR,dropGlide:90,snapBack:100,popup:480,introRowStart:85,introRowStep:45,introBurstDelay:180,introFinishDelay:650,scoreCountUpMax:SCORE_CONFIG.ANIMATION_MS.SCORE_MAX};
 document.documentElement.style.setProperty("--blast-duration",TIMING.blast+"ms");
 document.documentElement.style.setProperty("--popup-duration",TIMING.popup+"ms");
+function scoreAnimationDuration(delta,combo){
+ const base=Math.min(520,Math.max(300,300+Math.log10(Math.abs(delta)+1)*55));
+ return Math.max(110,Math.round(base/(1+Math.max(0,combo|0)*0.18)));
+}
 function comboPoints(n){
  n=Math.max(0,Math.floor(Number(n)||0));if(!n)return 0;
  const single=SCORE_CONFIG.FALLBACK_SINGLE_LINE;
@@ -1561,10 +1565,11 @@ function snapBack(d){
 }
 
 // ---- Gameplay ----
-function animateScore(to,duration){ // deterministic count-up; every run snaps to its exact total
+function animateScore(to,duration,combo=streak){ // deterministic count-up; higher combos animate faster
   cancelAnimationFrame(scoreRaf);
   const el=$("score"),from=shown,t0=performance.now(),delta=Math.abs(to-from);
-  const dur=duration||Math.min(SCORE_CONFIG.ANIMATION_MS.SCORE_MAX,Math.max(SCORE_CONFIG.ANIMATION_MS.SCORE_MIN,510+Math.log10(delta+1)*94));
+  const baseDuration=duration||scoreAnimationDuration(delta,combo);
+  const dur=Math.max(110,Math.round(baseDuration/(1+Math.max(0,combo|0)*0.18)));
   el.animate([{transform:"scale(1)"},{transform:"scale(1.12)",offset:.4},{transform:"scale(1)"}],{duration:280,easing:"ease-out"});
   updateScoreVisuals(to);
   if(to<=from){shown=to;el.textContent=to;return}
@@ -1591,7 +1596,7 @@ function setScore(v){
   else $("best").textContent=best;
   save(); // local-only checkpoint after every score change
 }
-function setPlacementScore(v){score=v;if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}$("best").textContent=best;showHighScore()}else $("best").textContent=best;animateScore(score,200);save()}
+function setPlacementScore(v){score=v;if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}$("best").textContent=best;showHighScore()}else $("best").textContent=best;animateScore(score,200,streak);save()}
 function addClearBonus(bonus){
  if(!bonus)return;
  // Bonus is committed once, only after the line-clear visual finishes.

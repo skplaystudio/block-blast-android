@@ -484,7 +484,7 @@ const SCORE_CONFIG={
   LINES_MULT:{2:2.5,3:5,4:10,5:16,DEFAULT:16}, // TODO calibrate fallback multipliers
   FALLBACK_SINGLE_LINE:{BASE:36,PER_COMBO:33,CAP_COMBO:8}, // TODO calibrate fallback values
   PRAISE_THRESHOLDS:{FANTASTIC_ONE_LINE_COMBO:6,BRILLIANT_MIN_LINES:2,EPIC_MIN_LINES:4,MEGA_COMBO:10,NEARLY_EMPTY_PERCENT:80},
-  ANIMATION_MS:{LINE_CLEAR:600,COMBO_HOLD:800,COMBO_TOTAL:1250,BONUS_POPUP:700,SCORE_MIN:600,SCORE_MAX:1000,HIGH_SCORE:1500}
+  ANIMATION_MS:{LINE_CLEAR:600,COMBO_HOLD:800,COMBO_TOTAL:1250,BONUS_POPUP:700,SCORE_MIN:510,SCORE_MAX:850,HIGH_SCORE:1500}
 };
 const TIMING={clearDelay:SCORE_CONFIG.ANIMATION_MS.LINE_CLEAR,blast:SCORE_CONFIG.ANIMATION_MS.LINE_CLEAR,dropGlide:90,snapBack:100,popup:480,introRowStart:85,introRowStep:45,introBurstDelay:180,introFinishDelay:650,scoreCountUpMax:SCORE_CONFIG.ANIMATION_MS.SCORE_MAX};
 document.documentElement.style.setProperty("--blast-duration",TIMING.blast+"ms");
@@ -1564,7 +1564,7 @@ function snapBack(d){
 function animateScore(to,duration){ // deterministic count-up; every run snaps to its exact total
   cancelAnimationFrame(scoreRaf);
   const el=$("score"),from=shown,t0=performance.now(),delta=Math.abs(to-from);
-  const dur=duration||Math.min(SCORE_CONFIG.ANIMATION_MS.SCORE_MAX,Math.max(SCORE_CONFIG.ANIMATION_MS.SCORE_MIN,600+Math.log10(delta+1)*110));
+  const dur=duration||Math.min(SCORE_CONFIG.ANIMATION_MS.SCORE_MAX,Math.max(SCORE_CONFIG.ANIMATION_MS.SCORE_MIN,510+Math.log10(delta+1)*94));
   el.animate([{transform:"scale(1)"},{transform:"scale(1.12)",offset:.4},{transform:"scale(1)"}],{duration:280,easing:"ease-out"});
   updateScoreVisuals(to);
   if(to<=from){shown=to;el.textContent=to;return}
@@ -1591,7 +1591,7 @@ function setScore(v){
   else $("best").textContent=best;
   save(); // local-only checkpoint after every score change
 }
-function setPlacementScore(v){score=v;if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}$("best").textContent=best;showHighScore()}else $("best").textContent=best;animateScore(score,240);save()}
+function setPlacementScore(v){score=v;if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}$("best").textContent=best;showHighScore()}else $("best").textContent=best;animateScore(score,200);save()}
 function addClearBonus(bonus){
  if(!bonus)return;
  // Bonus is committed once, only after the line-clear visual finishes.

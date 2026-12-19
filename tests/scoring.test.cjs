@@ -7,11 +7,14 @@ const html = fs.readFileSync(path.join(__dirname, "..", "block-blast.html"), "ut
 const start = html.indexOf("/* ===== Original-style scoring + combo presentation: all tuning values live here ===== */");
 const end = html.indexOf("/* ===== AD CONFIG: paste your links / snippets here ===== */", start);
 assert.ok(start >= 0 && end > start, "SCORE_CONFIG and pure scoring helpers must exist");
-const source = html.slice(start, end) + "\n;({SCORE_CONFIG,comboPoints,clearBonus,movePoints,advanceCombo,findFullLines,isPerfectClearAfterLines,comboPraise})";
+const source = html.slice(start, end) + "\n;({SCORE_CONFIG,scoreAnimationDuration,comboPoints,clearBonus,movePoints,advanceCombo,findFullLines,isPerfectClearAfterLines,comboPraise})";
 const api = vm.runInNewContext(source, {
   document: { documentElement: { style: { setProperty() {} } } }
 });
 const { SCORE_CONFIG: cfg } = api;
+assert.ok(api.scoreAnimationDuration(1000, 5) < api.scoreAnimationDuration(1000, 0), "higher combo makes score count-up faster");
+assert.ok(api.scoreAnimationDuration(1000, 10) < api.scoreAnimationDuration(1000, 5), "each combo tier speeds up score count-up");
+assert.ok(api.scoreAnimationDuration(1000, 20) >= 110, "score animation keeps a readable minimum duration");
 
 // All requested measured single-line bonuses, including the non-formula combo 16 sample.
 for (const [combo, expected] of [[4,111],[5,201],[6,234],[7,267],[8,300],[16,226]]) {
